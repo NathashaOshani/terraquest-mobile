@@ -4,28 +4,47 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AppButton } from '@/components/ui/AppButton';
+import { AppCard } from '@/components/ui/AppCard';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
-import {
-  selectIsAuthenticated,
-  selectIsAuthInitialized,
-} from '@/features/auth/authSlice';
+import { selectIsAuthenticated } from '@/features/auth/authSlice';
 import { useAuthSessionBootstrap } from '@/features/auth/useAuthSessionBootstrap';
 import { useAppSelector } from '@/store/hooks';
 import { StoreProvider } from '@/store/StoreProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 function RootNavigator() {
-  useAuthSessionBootstrap();
+  const { isInitialized, bootstrapError, retryBootstrap, continueToSignIn } =
+    useAuthSessionBootstrap();
 
   const theme = useAppTheme();
-  const isInitialized = useAppSelector(selectIsAuthInitialized);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
 
   if (!isInitialized) {
     return (
       <ScreenContainer contentStyle={styles.loadingContainer}>
         <View style={styles.loadingInner}>
-          <LoadingState message="Preparing your TerraQuest session..." />
+          {bootstrapError ? (
+            <AppCard padding="lg" elevation="sm">
+              <View style={{ gap: theme.spacing.sm }}>
+                <ErrorState
+                  title="Could not verify session"
+                  message={bootstrapError}
+                  retryLabel="Retry verification"
+                  onRetry={retryBootstrap}
+                />
+                <AppButton
+                  label="Continue to Sign in"
+                  variant="ghost"
+                  fullWidth
+                  onPress={continueToSignIn}
+                />
+              </View>
+            </AppCard>
+          ) : (
+            <LoadingState message="Preparing your TerraQuest session..." />
+          )}
         </View>
       </ScreenContainer>
     );
@@ -65,6 +84,6 @@ const styles = StyleSheet.create({
   },
   loadingInner: {
     width: '100%',
-    maxWidth: 360,
+    maxWidth: 420,
   },
 });

@@ -1,33 +1,67 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import {
-  selectIsAuthInitialized,
-  setAuthInitialized,
-} from '@/features/auth/authSlice';
+import { bootstrapSession, invalidatePendingAuthRequests } from '@/features/auth/authSessionManager';
+import { clearSession, selectIsAuthInitialized } from '@/features/auth/authSlice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
+export interface AuthBootstrapState {
+  isInitialized: boolean;
+  bootstrapError: string | null;
+  retryBootstrap: () => void;
+  continueToSignIn: () => void;
+}
+
 /**
- * Temporary Task 04 session initialization hook.
- *
- * Explicitly completes session initialization in the unauthenticated state so
- * the root navigator does not remain stuck on the loading screen and never
- * fabricates an authenticated user or treats token presence alone as valid auth.
- *
- * Task 05 replacement plan:
- * 1. Read stored tokens via `tokenStorage.getTokens()`.
- * 2. If a token exists, verify the session against DummyJSON (`/auth/me`)
- *    before dispatching `setSession(user)`.
- * 3. If verification fails or no token exists, clear invalid tokens and
- *    dispatch `clearSession()`.
- * 4. Trigger user-scoped favourites hydration (`hydrateFavouritesFromStorage`).
+ * Runs real startup session restoration via `bootstrapSession` once on mount
+ * and exposes explicit recovery actions if a transient network failure occurs
+ * while verifying a stored native session.
  */
-export function useAuthSessionBootstrap(): void {
+export function useAuthSessionBootstrap(): AuthBootstrapState {
   const dispatch = useAppDispatch();
   const isInitialized = useAppSelector(selectIsAuthInitialized);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!isInitialized) {
-      dispatch(setAuthInitialized(true));
+    if (isInitialized) {
+      return;
     }
-  }, [dispatch, isInitialized]);
+
+    let cancelled = false;
+
+    const run = async () => {
+      setBootstrapError(null);
+      const result = await bootstrapSession(dispatch);
+      if (cancelled) {
+        return;
+      }
+      if (result.outcome === 'network_error') {
+        setBootstrapError(result.message);
+      }
+    };
+
+    void run();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch, isInitialized, attempt]);
+
+  const retryBootstrap = useCallback(() => {
+    setBootstrapError(null);
+    setAttempt((current) => current + 1);
+  }, []);
+
+  const continueToSignIn = useCallback(() => {
+    invalidatePendingAuthRequests();
+    setBootstrapError(null);
+    dispatch(clearSession());
+  }, [dispatch]);
+
+  return {
+    isInitialized,
+    bootstrapError,
+    retryBootstrap,
+    continueToSignIn,
+  };
 }

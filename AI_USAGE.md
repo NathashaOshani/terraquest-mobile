@@ -53,3 +53,19 @@ This document records the actual AI assistance used during the development of **
   - Metro logged an Expo Router SDK 58 deprecation warning for `unstable_settings.initialRouteName`; updated `(auth)/_layout.tsx` and `(app)/_layout.tsx` to use `unstable_settings.anchor` instead.
   - `npm run typecheck` caught a React Native 0.88 / Expo Router SDK 58 type mismatch in `(tabs)/_layout.tsx` where `tabBarIcon`'s `color` parameter is typed as `ColorValue` rather than `string`; updated `TabIconProps` to accept `ColorValue` and safely narrow to `string`.
   - No fabricated AI correction examples or testing evidence are included.
+
+## Task 05 — Premium Authentication Experience & Secure Session Management
+
+- **Date:** 2026-12-10
+- **Tool / Assistant:** Antigravity AI coding assistant
+- **Scope of Assistance:**
+  - Verified clean branch `feat/authentication` and installed `react-hook-form`, `zod`, and `@hookform/resolvers` via `npx expo install`.
+  - Implemented Zod schemas (`src/features/auth/authSchemas.ts`), direct-`fetch` DummyJSON auth service (`src/services/api/authService.ts`), race-safe session manager (`src/features/auth/authSessionManager.ts`), and real `useAuthSessionBootstrap.ts`.
+  - Built production `AuthBrandHeader.tsx`, `LoginScreen.tsx`, `RegisterScreen.tsx`, updated `DiscoverScreenShell.tsx` with authenticated user header + logout, wired bootstrap recovery UI in `src/app/_layout.tsx`, and retired `LoginScreenShell.tsx` and `RegisterScreenShell.tsx`.
+  - Ran `npm run typecheck`, `npm run lint`, `npx expo-doctor`, `npx expo install --check`, executable Node checks (schemas, response parsing, mocked storage failure, session lifecycle, logout, race conditions, favourites account isolation), live DummyJSON API verification (without logging tokens/passwords), and Expo Web bundling verification.
+  - Updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
+- **Actual Corrections / Adjustments During Task 05:**
+  - `npm run typecheck` caught a React Native 0.88 / React 19 `TextInput` ref type error when adding `inputRef?: Ref<TextInput>` to `AppInput.tsx` (`TextInput` is typed as a function component rather than a class instance); exported `AppInputHandle = ComponentRef<typeof TextInput>` from `AppInput.tsx` and updated `LoginScreen.tsx` and `RegisterScreen.tsx`, resolving all type errors cleanly.
+  - During the Task 05 hydration warning investigation, inspecting live SSR HTML from `http://localhost:8081/login` revealed that `useWindowDimensions()` returned `0 × 0` on SSR (`paddingLeft/Right: 12px` in `ScreenContainer`) versus live browser dimensions (`32px`/`16px`) during client hydration. An initial `useEffect` + `useState` fix was flagged by ESLint (`react-hooks/set-state-in-effect`); replaced it with React 19's `useSyncExternalStore` (`getServerSnapshot` returning `Platform.OS !== 'web'`), which passed TypeScript and ESLint cleanly and produced deterministic `16px` SSR/hydration padding without any warning suppression.
+  - Added small-mobile card padding (`md` at `<=359px`) and `32px` bottom scroll clearance in `RegisterScreen.tsx` to ensure all form controls remain reachable on compact viewports.
+  - No fabricated AI correction examples or testing evidence are included.
