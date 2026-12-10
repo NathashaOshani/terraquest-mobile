@@ -17,52 +17,50 @@ TerraQuest is a cross-platform country discovery and travel wishlist mobile appl
 
 - **Task 01 (Project Initialization):** Complete and verified.
 - **Task 02 (Project Architecture & Design System):** Complete and visually approved.
-- **Task 03 (Redux Toolkit, RTK Query & Storage Architecture):** Complete. Strongly typed Redux store, auth & favourites state foundations, separated RTK Query API bases (`authApi` and `countriesApi`), platform-specific token storage adapters, and versioned AsyncStorage persistence infrastructure are in place. Production screens, navigation flows, and live API endpoints will be implemented in subsequent tasks.
+- **Task 03 (Redux Toolkit, RTK Query & Storage Architecture):** Complete and verified.
+- **Task 04 (Production Navigation Architecture):** Complete. Expo Router file-based route groups (`(auth)` and `(app)`), `Stack.Protected` route guards, temporary session initialization, bottom tabs (`Discover` & `Favourites`), a type-safe dynamic Country Details stack (`country/[id]`), `+not-found` handling, and temporary screen shells are in place. The temporary Task 02 Design System Preview has been retired while preserving all shared UI components and design tokens.
 
-## Architecture Conventions
+## Navigation Architecture
 
-TerraQuest uses a feature-based modular architecture with TypeScript path aliases (`@/*` -> `./src/*`, `@/assets/*` -> `./assets/*`) and direct imports (avoiding unnecessary barrel exports and circular dependencies):
+```text
+src/app/
+├── _layout.tsx                  # StoreProvider, SafeAreaProvider, session bootstrap, Stack.Protected
+├── +not-found.tsx               # Safe fallback for unknown routes
+├── (auth)/
+│   ├── _layout.tsx              # Unauthenticated stack (anchor: login)
+│   ├── login.tsx                # -> LoginScreenShell
+│   └── register.tsx             # -> RegisterScreenShell
+└── (app)/
+    ├── _layout.tsx              # Protected parent stack (anchor: (tabs), hides tabs on details)
+    ├── (tabs)/
+    │   ├── _layout.tsx          # Bottom tabs: Discover (compass) & Favourites (heart)
+    │   ├── index.tsx            # -> DiscoverScreenShell
+    │   └── favourites.tsx       # -> FavouritesScreenShell
+    └── country/
+        └── [id].tsx             # -> CountryDetailsScreenShell (validated ISO alpha-3 id)
+```
 
-- `src/app/` — Expo Router route files and layouts only (`_layout.tsx` integrates `StoreProvider` + `SafeAreaProvider`; `index.tsx` delegates to the temporary Design System Preview).
-- `src/features/` — Feature-specific UI, state slices, hooks, and business logic:
-  - `src/features/design-system/` — Temporary Task 02 Design System Preview.
-  - `src/features/auth/` — Authentication state foundation (`authTypes.ts`, `authSlice.ts`). Login/register UI & API endpoints planned for Task 05.
-  - `src/features/favourites/` — Favourites state foundation (`favouritesTypes.ts`, `favouritesSlice.ts`, `favouritesPersistenceMiddleware.ts`). Production UI & auth-scoped hydration wiring planned for Task 09.
-  - Planned: `src/features/countries/`, `src/features/search/`.
-- `src/store/` — Centralized Redux Toolkit store (`store.ts`), typed hooks (`hooks.ts`), and SSR-safe `StoreProvider.tsx`.
-- `src/services/api/` — Separated RTK Query API bases (`apiConfig.ts`, `authApi.ts`, `countriesApi.ts`).
-- `src/services/storage/` — Platform-specific storage adapters (`types.ts`, `tokenStorage.ts`, `tokenStorage.native.ts`, `tokenStorage.web.ts`, `asyncStorage.ts`, `favouritesPersistence.ts`).
-- `src/components/ui/` — Reusable, strongly typed UI primitives (`AppText`, `AppButton`, `AppInput`, `AppCard`, `AppIcon`, `FilterChip`, `LoadingState`, `ErrorState`, `EmptyState`).
-- `src/components/layout/` — Shared screen and layout wrappers (`ScreenContainer`).
-- `src/theme/` — Centralized design tokens (`tokens.ts`), light/dark theme objects (`theme.ts`), and `useAppTheme.ts`.
-- `src/hooks/` — Shared reusable hooks (`useResponsiveLayout.ts`).
+### Route Protection & Session Initialization
+- Uses Expo Router SDK 58 `Stack.Protected` in `src/app/_layout.tsx` backed by Redux auth selectors (`selectIsAuthInitialized`, `selectIsAuthenticated`):
+  - While `!isInitialized`, renders an accessible `<LoadingState>` screen so protected content never flashes during startup or web SSR.
+  - When unauthenticated, `(app)` routes (`/`, `/favourites`, `/country/[id]`) are blocked and redirected to `/(auth)/login`.
+  - When authenticated, `(auth)` routes redirect to `/(app)/(tabs)`.
+- **Temporary Task 04 Initialization:** `useAuthSessionBootstrap` (`src/features/auth/useAuthSessionBootstrap.ts`) explicitly initializes auth as unauthenticated (`setAuthInitialized(true)`) without fabricating a user or treating token presence alone as valid auth. Task 05 will replace this with real token restoration, DummyJSON `/auth/me` verification, and user-scoped favourites hydration.
+
+### Bottom Tab Navigation & Country Details Contract
+- **Bottom Tabs (`src/app/(app)/(tabs)/_layout.tsx`):** Two tabs — **Discover** (`compass`) and **Favourites** (`heart`) — styled with TerraQuest design tokens (`useAppTheme`), subtle active icon pill (`primarySoft`), `48dp` minimum touch targets, safe area bottom inset padding, and accessible tab labels.
+- **Country Details (`src/app/(app)/country/[id].tsx`):** Nested as a sibling of `(tabs)` inside `(app)/_layout.tsx` so navigating from either Discover or Favourites automatically hides the bottom tab bar and provides back navigation.
+- **Typed Parameters (`src/features/countries/countryRouteParams.ts`):** `buildCountryDetailsHref(code)` and `parseCountryIdParam(rawId)` enforce 3-letter ISO alpha-3 country codes only (never passing full country objects through route parameters) and render an accessible `ErrorState` on missing or malformed IDs.
 
 ## State Management, RTK Query & Storage Architecture
 
-### Redux Toolkit & RTK Query
-- **Store:** Configured via `createAppStore()` in `src/store/store.ts` with default Redux Toolkit serializability and immutability checks enabled, typed `RootState`/`AppDispatch` exports, and typed `useAppDispatch`/`useAppSelector` hooks in `src/store/hooks.ts`.
-- **Why RTK Query:** Chosen over manual `fetch`/Axios thunks because it integrates natively with Redux Toolkit, provides built-in **query-result caching** (cached by endpoint and serialized arguments, not globally normalized entity caching), request deduplication, consistent loading/error state management, tag-based cache invalidation, and clean endpoint injection (`injectEndpoints`) without extra HTTP client dependencies.
-- **API Separation:**
-  - `authApi` (`https://dummyjson.com`, `reducerPath: 'authApi'`) reads session tokens exclusively from `tokenStorage` in `prepareHeaders`.
-  - `countriesApi` (`https://restcountries.com/v3.1`, `reducerPath: 'countriesApi'`) never reads `tokenStorage` and never sends `Authorization` headers, preventing credential leakage to public third-party endpoints.
-
-### Security & Storage Boundaries
-- **Redux Auth State:** Holds only non-sensitive profile metadata (`id`, `username`, `email`, `firstName`, `lastName`, optional `image`), `status`, `isInitialized`, and `lastError`. Access tokens, refresh tokens, and passwords are never stored in Redux or AsyncStorage.
-- **Future Task 05 Credential & Token Leak Prevention:** When implementing login/refresh flows in Task 05, credentials and tokens must not leak into RTK Query caches, Redux actions, or DevTools:
-  - Prefer executing credentialed login requests through a dedicated auth service (or strip tokens in `transformResponse` / immediately store them in `tokenStorage` and avoid caching raw auth responses) so passwords and tokens never sit in RTK Query mutation state.
-  - Add a Redux DevTools `actionSanitizer` and `stateSanitizer` in `configureStore` if any auth action carries sensitive arguments during development.
-- **Future Task 05 Logout & Auth-Dependent Hydration Flow:**
-  - On logout: call `tokenStorage.clearTokens()`, dispatch `clearSession()`, dispatch `resetFavouritesState()` (clearing Redux memory without overwriting the user's persisted AsyncStorage favourites), and call `authApi.util.resetApiState()`.
-  - On startup / login / account switch: resolve auth session first, call `resetFavouritesState()`, then dispatch `hydrateFavouritesFromStorage(buildFavouritesScope(user?.id))`.
-- **Native Token Storage (`tokenStorage.native.ts`):** Uses `expo-secure-store` (iOS Keychain / Android Keystore) with explicit availability and error handling and no silent fallback to insecure storage.
-- **Web Token Storage (`tokenStorage.web.ts`):** Uses an isolated in-memory browser adapter (resolved automatically by Metro on Web). Never writes tokens to `localStorage`, `sessionStorage`, or `IndexedDB`, never shares module-level state across SSR requests, and clears tokens on page reload. *(Web memory storage is for development/preview only and is not equivalent to native Keychain/Keystore security.)*
-- **General Persistence (`asyncStorage.ts` & `favouritesPersistence.ts`):** Uses `@react-native-async-storage/async-storage` for non-sensitive data only, with namespaced versioned keys (`terraquest:favourites:v1:<scope>`), runtime JSON/schema validation, duplicate-free ISO alpha-3 country codes, serialized asynchronous writes, stale-hydration request guards, and a hydration guard (`isHydrated === true`) so unhydrated empty state cannot overwrite persisted favourites.
-
-## Design System Overview
-
-- **Brand Palette:** Primary `#103F38`, Accent `#69C6A0` (dark-surface accents/badges only; light accent text uses `#1E6B52`), Secondary Accent `#D9AF70`, Light Background `#F5F7F2`, Light Surface `#FFFFFF`, Primary Light Text `#142D2A`.
-- **Themes:** Light and dark token sets defined in `src/theme/tokens.ts` and `src/theme/theme.ts` (defaults to `lightTheme`).
-- **Accessibility & Responsiveness:** Minimum `48dp` touch targets, Feather icons via `@expo/vector-icons`, and responsive breakpoints (`useResponsiveLayout`, max content width `960px`).
+- **Redux Store (`src/store/`):** `createAppStore()`, typed `useAppDispatch`/`useAppSelector`, and SSR-safe `StoreProvider` with default serializability checks enabled.
+- **RTK Query (`src/services/api/`):** Uses **query-result caching** (by endpoint and serialized arguments) with separated `authApi` (`https://dummyjson.com`) and `countriesApi` (`https://restcountries.com/v3.1`) so auth headers never leak to REST Countries.
+- **Security & Storage (`src/services/storage/`):**
+  - Native tokens use `expo-secure-store` (no silent insecure fallback, no token logging).
+  - Web tokens use an SSR-safe in-memory adapter (cleared on reload; never uses `localStorage`/`sessionStorage`/`IndexedDB`; not equivalent to native Keychain/Keystore).
+  - Non-sensitive favourites use versioned AsyncStorage (`terraquest:favourites:v1:<scope>`) with serialized FIFO writes, stale-hydration request guards, and `resetFavouritesState` for safe logout/account switching.
+- **Task 05 Security & Hydration Requirements:** Strip tokens from RTK Query caches, sanitize sensitive auth payloads in DevTools, clear tokens + call `clearSession()` + `resetFavouritesState()` + `authApi.util.resetApiState()` on logout, and hydrate user-scoped favourites after session resolution.
 
 ## Setup & Commands
 
