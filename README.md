@@ -1,56 +1,103 @@
-# Welcome to your Expo app 👋
+# TerraQuest
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Discover beyond borders.**
 
-## Get started
+TerraQuest is a cross-platform country discovery and travel wishlist mobile application built with React Native, Expo, TypeScript, and Expo Router.
 
-1. Install dependencies
+## Project Context
 
-   ```bash
-   npm install
-   ```
+- **Module:** IN3210 Mobile Applications Development
+- **Assignment:** Assignment 2 — Build Your Own Discovery App
+- **Student Index Number:** 234218M
+- **Assigned Domain:** Travel & Countries
+- **Mandatory Twist:** Smart Search
+- **Repository:** `terraquest-mobile`
 
-2. Start the app
+## Current Status
 
-   ```bash
-   npx expo start
-   ```
+Task 01 (Project Initialization) is complete. The project is initialized with Expo SDK 58, TypeScript, Expo Router, ESLint, and web support, and currently displays a minimal cross-platform welcome screen. Application features will be implemented in subsequent tasks.
 
-In the output, you'll find options to open the app in a
+## Planned Architecture
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+The following technologies are planned for upcoming tasks (not yet installed):
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- Redux Toolkit and RTK Query
+- DummyJSON Authentication API
+- REST Countries API
+- Expo SecureStore (native token storage)
+- AsyncStorage (favourites persistence)
+- React Hook Form and Zod
+- Feather Icons
+- Jest
 
-## Get a fresh project
+## Prerequisites
 
-When you're ready, run:
+- Node.js (verified with `v22.16.0`)
+- npm (verified with `10.9.2`)
+- Git (verified with `2.49.0`)
+- Expo Go app on an Android or iOS physical device for mobile testing (no Android Studio, Android SDK, or emulator required)
+
+## Setup & Commands
+
+Install dependencies:
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Start the Expo development server:
 
-### Other setup steps
+```bash
+npm start
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Start the web application in the browser (typically at `http://localhost:8081`):
 
-## Learn more
+```bash
+npm run web
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Run Expo project diagnostics:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npx expo-doctor
+```
 
-## Join the community
+Run TypeScript typechecking:
 
-Join our community of developers creating universal apps.
+```bash
+npm run typecheck
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Run ESLint checks:
+
+```bash
+npm run lint
+```
+
+## Testing with Expo Go
+
+1. Install **Expo Go** from the Google Play Store (Android) or Apple App Store (iOS).
+2. Ensure your phone and development computer are connected to the same Wi-Fi network.
+3. Run `npm start` in the project directory (or `npx expo start --tunnel` if LAN connections are blocked).
+4. Scan the QR code shown in the terminal using Expo Go (Android) or the Camera app (iOS).
+
+## Project Structure
+
+```text
+terraquest-mobile/
+├── assets/
+│   ├── expo.icon/
+│   └── images/
+├── src/
+│   └── app/
+│       ├── _layout.tsx    # Root Expo Router stack layout
+│       └── index.tsx      # Temporary welcome screen
+├── app.json               # Expo app configuration (TerraQuest)
+├── eslint.config.js       # ESLint flat config (eslint-config-expo)
+├── package.json           # Dependencies and npm scripts
+├── tsconfig.json          # Strict TypeScript configuration
+├── PROJECT_STATUS.md      # Task progress and verification log
+├── AI_USAGE.md            # Record of AI assistance used
+└── README.md              # Project overview and setup guide
+```
