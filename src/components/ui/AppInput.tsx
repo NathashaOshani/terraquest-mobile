@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -13,6 +13,8 @@ import { AppIcon, type FeatherIconName } from '@/components/ui/AppIcon';
 import { AppText } from '@/components/ui/AppText';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+export type AppInputHandle = ComponentRef<typeof TextInput>;
+
 export interface AppInputProps extends Omit<TextInputProps, 'style'> {
   label?: string;
   helperText?: string;
@@ -22,6 +24,7 @@ export interface AppInputProps extends Omit<TextInputProps, 'style'> {
   onTrailingIconPress?: () => void;
   trailingIconAccessibilityLabel?: string;
   disabled?: boolean;
+  inputRef?: Ref<AppInputHandle>;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -34,6 +37,7 @@ export function AppInput({
   onTrailingIconPress,
   trailingIconAccessibilityLabel,
   disabled = false,
+  inputRef,
   containerStyle,
   accessibilityLabel,
   onFocus,
@@ -90,6 +94,7 @@ export function AppInput({
         {leadingIcon ? <AppIcon name={leadingIcon} size="sm" color={iconColor} /> : null}
 
         <TextInput
+          ref={inputRef}
           editable={!disabled}
           accessibilityLabel={accessibilityLabel ?? label ?? rest.placeholder}
           accessibilityState={{ disabled }}

@@ -1,66 +1,47 @@
 # TerraQuest — Project Status
 
 **Last Updated:** 2026-12-10
-**Current Phase:** Task 04 — Production Navigation Architecture (Verified & Closed)
-**Current Branch:** `feat/navigation`
+**Current Phase:** Task 05 — Premium Authentication Experience & Secure Session Management (Hydration Fix Applied; Final Review Complete)
+**Current Branch:** `feat/authentication`
 
 ## Completed Tasks
 
 - **Task 01 — Project Initialization (Verified & Closed)**
-  - Initialized Expo SDK `58` (`expo@~58.1.2`), TypeScript, Expo Router, ESLint, and web support.
 - **Task 02 — Project Architecture & Premium UI Design System (Approved & Closed)**
-  - Established feature-based structure, light/dark design tokens, `useResponsiveLayout`, 10 reusable accessible UI/layout components, and Feather icons (`@expo/vector-icons@^15.0.2`).
 - **Task 03 — Redux Toolkit, RTK Query & Storage Architecture (Verified & Closed)**
-  - Configured Redux Toolkit store, RTK Query API bases (`authApi`, `countriesApi`), auth & favourites slices, serialized favourites persistence middleware, stale-hydration guard, `resetFavouritesState`, native `expo-secure-store` adapter, and web SSR-safe in-memory token adapter.
 - **Task 04 — Production Navigation Architecture (Verified & Closed)**
-  - Implemented Expo Router file-based navigation hierarchy:
-    - `src/app/_layout.tsx` (root `StoreProvider`, `SafeAreaProvider`, `useAuthSessionBootstrap`, loading gate, and `Stack.Protected` route protection)
-    - `src/app/(auth)/_layout.tsx`, `login.tsx`, `register.tsx` (unauthenticated stack with `anchor: 'login'`)
-    - `src/app/(app)/_layout.tsx` (protected parent stack with `anchor: '(tabs)'` and themed Country Details header)
-    - `src/app/(app)/(tabs)/_layout.tsx`, `index.tsx`, `favourites.tsx` (Discover `compass` & Favourites `heart` bottom tabs using TerraQuest design tokens, `48dp` min touch targets, and safe area insets)
-    - `src/app/(app)/country/[id].tsx` (dynamic Country Details stack hiding bottom tabs, validating ISO alpha-3 codes via `parseCountryIdParam` / `buildCountryDetailsHref`)
-    - `src/app/+not-found.tsx` (Not Found route shell)
-  - Created 5 minimal, responsive temporary screen shells (`LoginScreenShell`, `RegisterScreenShell`, `DiscoverScreenShell`, `FavouritesScreenShell`, `CountryDetailsScreenShell`).
-  - Retired the temporary Task 02 Design System Preview (`src/app/index.tsx` and `src/features/design-system/`) while preserving all shared UI components and design tokens.
-  - **Manual Browser Verification Confirmed:**
-    - Application startup displays the Login screen.
-    - Login -> Registration and Registration -> Login navigation both work.
-    - Direct unauthorized access to Home (`/`), Favourites (`/favourites`), and Country Details (`/country/[id]`) redirects to Login.
-    - Browser refresh works correctly without exposing protected routes.
-    - Observed: Unknown routes currently redirect to Login rather than rendering `+not-found.tsx` in the unauthenticated state (non-blocking; unknown route fallback verification recorded for Task 05).
-
-## Pending / Deferred Items
-
-- **Authenticated Bottom Tab & Country Details Navigation Testing:** **PENDING** Task 05 (requires real authentication flow).
-- **Unknown Route Fallback Verification:** **PENDING** Task 05 (verify `+not-found.tsx` behavior alongside authenticated/unauthenticated routing).
-- **Formal Jest Unit Test Suite:** **PENDING** Task 13.
-- **Physical Mobile & Real SecureStore Testing (Expo Go):** **DEFERRED** to Task 14.
-
-## Task 05 Integration Requirements
-
-- Replace temporary `useAuthSessionBootstrap` (`src/features/auth/useAuthSessionBootstrap.ts`) with real startup session restoration: read `tokenStorage.getTokens()`, verify via DummyJSON `/auth/me` before calling `setSession(user)`, or clear invalid tokens and call `clearSession()`.
-- Prevent credential/token leakage in RTK Query caches, Redux actions, and DevTools (strip tokens from cached responses, use `keepUnusedDataFor: 0` / dedicated auth service, and add DevTools sanitizers if needed).
-- On logout: call `tokenStorage.clearTokens()`, dispatch `clearSession()`, dispatch `resetFavouritesState()`, and call `authApi.util.resetApiState()`.
-- After auth state resolves: dispatch `resetFavouritesState()` and `hydrateFavouritesFromStorage(buildFavouritesScope(user?.id))`.
+- **Task 05 — Premium Authentication Experience & Secure Session Management**
+  - Installed `react-hook-form@^7.93.0`, `zod@^4.6.7`, and `@hookform/resolvers@^7.0.13` via `npx expo install`.
+  - Implemented Zod validation schemas (`src/features/auth/authSchemas.ts`), direct-`fetch` DummyJSON auth service (`src/services/api/authService.ts` with `credentials: 'omit'`), race-safe session lifecycle manager (`src/features/auth/authSessionManager.ts`), and real `useAuthSessionBootstrap.ts` with network-error recovery UI.
+  - Built production `AuthBrandHeader.tsx`, `LoginScreen.tsx`, `RegisterScreen.tsx`, updated `DiscoverScreenShell.tsx` with authenticated user header + logout, and retired obsolete auth shells.
+  - **User Visual Verification Confirmed (Screenshots):**
+    - Login screen, Registration screen, and authenticated Discover screen render cleanly with approved TerraQuest branding and desktop layouts.
+    - Successful authentication opens Discover, displays the authenticated user's name (`Emily Johnson`), and renders Discover & Favourites bottom tabs.
+  - **Hydration Warning Investigation & Fix:**
+    - Inspected live SSR HTML from `http://localhost:8081/login` and confirmed the root cause: `useWindowDimensions()` returned `0 × 0` on the Expo Web server (`paddingLeft: 12px, paddingRight: 12px` in `ScreenContainer`), whereas initial client hydration computed live window padding (`32px` on desktop / `16px` on mobile), triggering React 19's hydration attribute mismatch warning.
+    - Fixed in `src/hooks/useResponsiveLayout.ts` using React 19's `useSyncExternalStore` with a deterministic SSR/hydration server snapshot (`SSR_DEFAULT_LAYOUT`, `16px` padding) that switches to live `useWindowDimensions()` immediately after hydration on web while keeping immediate native dimensions on Android/iOS (no `suppressHydrationWarning` or log suppression used).
+    - Added small-mobile card padding (`md` at `<=359px`) and `32px` bottom scroll clearance in `RegisterScreen.tsx` so all inputs, submit button, and return-to-login link remain comfortably reachable on short viewports.
 
 ## Verification Results
 
-| Check | Command / Source | Status | Notes |
+| Check | Category | Status | Details |
 | --- | --- | --- | --- |
-| TypeScript | `npm run typecheck` | **PASS** | 0 errors (strict mode + Expo Router typed routes) |
-| ESLint | `npm run lint` | **PASS** | 0 errors, 0 warnings (`eslint-config-expo/flat`) |
-| Expo Doctor | `npx expo-doctor` | **PASS** | 20/20 checks passed; no issues detected |
-| Expo Dependency Compatibility | `npx expo install --check` | **PASS** | Dependencies are up to date (Expo SDK 58) |
-| Route Param Validation | Compiled TS runtime script (Node) | **PASS** | Verified `parseCountryIdParam` and `buildCountryDetailsHref` |
-| Manual Browser Verification (Unauthenticated Flow & Redirects) | User browser testing | **PASS** | Startup -> Login, Login <-> Register, unauthorized Home/Favourites/Country Details -> Login redirect, and browser refresh all confirmed working |
-| Unknown Route Fallback (`+not-found.tsx`) | User browser testing | **PENDING** | Unknown routes currently redirect to Login instead of showing `+not-found.tsx`; fallback verification tracked for Task 05 |
-| Authenticated Bottom Tab & Country Details Navigation | Requires real auth (Task 05) | **PENDING** | Structural/type-safe configuration complete; runtime testing awaits Task 05 |
-| Formal Jest Unit Test Suite | Planned | **PENDING** | Planned for Task 13 |
+| TypeScript (`npm run typecheck`) | Static check | **PASS** | 0 errors (strict mode + typed routes) |
+| ESLint (`npm run lint`) | Static check | **PASS** | 0 errors, 0 warnings |
+| Expo Doctor (`npx expo-doctor`) | Expo check | **PASS** | 20/20 checks passed |
+| Dependency Compatibility (`npx expo install --check`) | Expo check | **PASS** | Dependencies are up to date (Expo SDK 58) |
+| Git Diff Check (`git diff --check`) | Git hygiene | **PASS** | 0 issues |
+| Auth Schemas, Parsing, Storage Failure, Lifecycle, Logout, Race Conditions & Favourites Isolation | Executable Node unit/mocked storage checks | **PASS** | `ALL_TASK05_UNIT_AND_LIFECYCLE_CHECKS_PASSED` |
+| Live DummyJSON API (`/auth/login`, `/auth/me`, `/users/add`) | Actual live API verification | **PASS** | `LIVE_DUMMYJSON_VERIFIED user=Emily regId=209` (no tokens or passwords logged) |
+| SSR HTML Hydration Padding Check | HTTP probe on `localhost:8081/login` | **PASS** | Confirmed deterministic `padding-right:16px;padding-left:16px` (`HAS_12PX_MISMATCH: False`) |
+| Desktop Login, Register & Authenticated Discover Visual Review | User screenshots | **PASS** | Confirmed by user (Emily Johnson displayed, tabs visible, branding approved) |
+| Extension-Free Browser Confirmation of Zero Hydration Overlay & Mobile Viewports (`320px`, `375px`, `390px`) | Manual browser testing | **PENDING** | Reload `http://localhost:8081/login` in an extension-free/Incognito window to confirm zero LogBox hydration toast and inspect `320px`/`375px`/`390px` widths |
+| Formal Jest Unit Test Suite | Automated test suite | **PENDING** | Scheduled for Task 13 |
 | Physical Mobile & Real SecureStore Testing | Expo Go on real device | **DEFERRED** | Deferred to Task 14 |
 
 ## Known Limitations
 
-- **Unknown Route Redirects to Login:** In the current unauthenticated `Stack.Protected` configuration, unknown URLs redirect to Login rather than rendering `+not-found.tsx`; tracked for verification in Task 05.
-- **Authenticated Flow Runtime Testing Pending Task 05:** No fake login button or auth bypass was added; end-to-end runtime testing of authenticated tabs (`Discover`, `Favourites`) and `Country Details` navigation is pending Task 05.
-- **Web Session Loss on Reload:** Web token storage remains memory-only and clears on reload.
-- **Physical Mobile Testing Deferred:** Real device testing via Expo Go is deferred to Task 14.
+- **Final Incognito Browser Confirmation Pending:** Chrome DevTools automation is unavailable in this environment (`DevToolsActivePort` not enabled), so final visual confirmation that the hydration overlay is gone (including verifying no browser extension injects DOM attributes) and inspecting `320px`/`375px`/`390px` mobile viewports remains pending manual check in an Incognito browser window.
+- **DummyJSON Simulated Registration:** `POST /users/add` does not persist new credentials for login.
+- **Web Memory-Only Sessions:** Web tokens clear on reload and are not equivalent to native Keychain/Keystore security.
+- **Physical Device & Real SecureStore Testing:** Deferred to Task 14.

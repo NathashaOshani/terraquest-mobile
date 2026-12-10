@@ -1,5 +1,5 @@
-import { RegisterScreenShell } from '@/features/auth/RegisterScreenShell';
+import { RegisterScreen } from '@/features/auth/RegisterScreen';
 
 export default function RegisterRoute() {
-  return <RegisterScreenShell />;
+  return <RegisterScreen />;
 }
