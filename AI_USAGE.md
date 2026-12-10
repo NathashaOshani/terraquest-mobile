@@ -37,3 +37,19 @@ This document records the actual AI assistance used during the development of **
   - During the Task 03 final security & persistence review, identified and fixed three real edge cases: (1) added a serialized write queue (`enqueuePersistFavourites`) in `favouritesPersistenceMiddleware.ts` to prevent out-of-order AsyncStorage writes under rapid consecutive mutations, (2) added a monotonic sequence guard (`latestHydrationSequence`) in `hydrateFavouritesFromStorage` to ignore stale in-flight reads during account switching, and (3) added `resetFavouritesState` to `favouritesSlice.ts` (excluded from persistence) plus URI-encoded user scope keys in `favouritesPersistence.ts` so logout/account switching never overwrites a previous user's persisted favourites.
   - Corrected documentation wording in `README.md` and `PROJECT_STATUS.md` to accurately state that RTK Query uses query-result caching (by endpoint and serialized arguments) rather than globally normalized entity caching, and documented Task 05 credential/token leak-prevention and logout/hydration requirements.
   - No fabricated AI correction examples or testing evidence are included.
+
+## Task 04 — Production Navigation Architecture
+
+- **Date:** 2026-12-10
+- **Tool / Assistant:** Antigravity AI coding assistant
+- **Scope of Assistance:**
+  - Verified clean branch `feat/navigation` and inspected installed `expo-router@~58.0.35` type definitions (`Protected.d.ts`, `Tabs.d.ts`).
+  - Implemented temporary session bootstrap (`src/features/auth/useAuthSessionBootstrap.ts`), typed Country Details route parameter helpers (`src/features/countries/countryRouteParams.ts`), and 5 temporary screen shells (`LoginScreenShell`, `RegisterScreenShell`, `DiscoverScreenShell`, `FavouritesScreenShell`, `CountryDetailsScreenShell`).
+  - Implemented Expo Router route groups (`src/app/(auth)/`, `src/app/(app)/`, `src/app/(app)/(tabs)/`, `src/app/(app)/country/[id].tsx`, `src/app/+not-found.tsx`) and `Stack.Protected` root protection in `src/app/_layout.tsx`.
+  - Retired the temporary Task 02 Design System Preview (`src/app/index.tsx`, `src/features/design-system/`).
+  - Ran `npm run typecheck`, `npm run lint`, `npx expo-doctor`, `npx expo install --check`, Expo Web startup & HTTP route-protection probes, and Node runtime verification of `countryRouteParams.ts`.
+  - Updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
+- **Actual Corrections / Adjustments During Task 04:**
+  - Metro logged an Expo Router SDK 58 deprecation warning for `unstable_settings.initialRouteName`; updated `(auth)/_layout.tsx` and `(app)/_layout.tsx` to use `unstable_settings.anchor` instead.
+  - `npm run typecheck` caught a React Native 0.88 / Expo Router SDK 58 type mismatch in `(tabs)/_layout.tsx` where `tabBarIcon`'s `color` parameter is typed as `ColorValue` rather than `string`; updated `TabIconProps` to accept `ColorValue` and safely narrow to `string`.
+  - No fabricated AI correction examples or testing evidence are included.

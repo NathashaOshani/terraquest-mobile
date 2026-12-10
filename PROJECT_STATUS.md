@@ -1,64 +1,66 @@
 # TerraQuest — Project Status
 
 **Last Updated:** 2026-12-10
-**Current Phase:** Task 03 — Redux Toolkit, RTK Query & Storage Architecture (Verified & Closed)
-**Current Branch:** `feat/state-management`
+**Current Phase:** Task 04 — Production Navigation Architecture (Verified & Closed)
+**Current Branch:** `feat/navigation`
 
 ## Completed Tasks
 
 - **Task 01 — Project Initialization (Verified & Closed)**
   - Initialized Expo SDK `58` (`expo@~58.1.2`), TypeScript, Expo Router, ESLint, and web support.
 - **Task 02 — Project Architecture & Premium UI Design System (Approved & Closed)**
-  - Established feature-based structure, light/dark design tokens, `useResponsiveLayout`, 10 reusable accessible UI/layout components, Feather icons (`@expo/vector-icons@^15.0.2`), and temporary Design System Preview (visually approved on desktop and `390 × 844` mobile browser screenshots).
+  - Established feature-based structure, light/dark design tokens, `useResponsiveLayout`, 10 reusable accessible UI/layout components, and Feather icons (`@expo/vector-icons@^15.0.2`).
 - **Task 03 — Redux Toolkit, RTK Query & Storage Architecture (Verified & Closed)**
-  - Installed required dependencies via `npx expo install`:
-    - `@reduxjs/toolkit@^2.16.0`
-    - `react-redux@^9.3.1`
-    - `expo-secure-store@~58.0.4` (also registered `expo-secure-store` config plugin in `app.json`)
-    - `@react-native-async-storage/async-storage@2.2.0`
-  - Configured strongly typed Redux Toolkit store (`src/store/store.ts`), typed hooks (`src/store/hooks.ts`), and SSR-safe `StoreProvider` (`src/store/StoreProvider.tsx`) integrated into `src/app/_layout.tsx` without altering the Design System Preview.
-  - Created authentication state foundation (`src/features/auth/authTypes.ts`, `src/features/auth/authSlice.ts`) storing only non-sensitive user profile metadata and session status (no tokens or passwords in Redux).
-  - Created favourites state foundation (`src/features/favourites/favouritesTypes.ts`, `src/features/favourites/favouritesSlice.ts`, `src/features/favourites/favouritesPersistenceMiddleware.ts`) using normalized ISO alpha-3 country codes, duplicate prevention, typed selectors, `resetFavouritesState` for safe logout/account switching, serialized AsyncStorage writes, stale-hydration request guards, and an `isHydrated` persistence guard.
-  - Created separated RTK Query API bases (`src/services/api/apiConfig.ts`, `src/services/api/authApi.ts` for DummyJSON, `src/services/api/countriesApi.ts` for REST Countries) using RTK Query's query-result caching by endpoint and serialized arguments, ensuring auth headers are never sent to the public REST Countries API.
-  - Created platform-specific storage adapters (`src/services/storage/types.ts`, `tokenStorage.native.ts`, `tokenStorage.web.ts`, `tokenStorage.ts`, `asyncStorage.ts`, `favouritesPersistence.ts`).
+  - Configured Redux Toolkit store, RTK Query API bases (`authApi`, `countriesApi`), auth & favourites slices, serialized favourites persistence middleware, stale-hydration guard, `resetFavouritesState`, native `expo-secure-store` adapter, and web SSR-safe in-memory token adapter.
+- **Task 04 — Production Navigation Architecture (Verified & Closed)**
+  - Implemented Expo Router file-based navigation hierarchy:
+    - `src/app/_layout.tsx` (root `StoreProvider`, `SafeAreaProvider`, `useAuthSessionBootstrap`, loading gate, and `Stack.Protected` route protection)
+    - `src/app/(auth)/_layout.tsx`, `login.tsx`, `register.tsx` (unauthenticated stack with `anchor: 'login'`)
+    - `src/app/(app)/_layout.tsx` (protected parent stack with `anchor: '(tabs)'` and themed Country Details header)
+    - `src/app/(app)/(tabs)/_layout.tsx`, `index.tsx`, `favourites.tsx` (Discover `compass` & Favourites `heart` bottom tabs using TerraQuest design tokens, `48dp` min touch targets, and safe area insets)
+    - `src/app/(app)/country/[id].tsx` (dynamic Country Details stack hiding bottom tabs, validating ISO alpha-3 codes via `parseCountryIdParam` / `buildCountryDetailsHref`)
+    - `src/app/+not-found.tsx` (Not Found route shell)
+  - Created 5 minimal, responsive temporary screen shells (`LoginScreenShell`, `RegisterScreenShell`, `DiscoverScreenShell`, `FavouritesScreenShell`, `CountryDetailsScreenShell`).
+  - Retired the temporary Task 02 Design System Preview (`src/app/index.tsx` and `src/features/design-system/`) while preserving all shared UI components and design tokens.
+  - **Manual Browser Verification Confirmed:**
+    - Application startup displays the Login screen.
+    - Login -> Registration and Registration -> Login navigation both work.
+    - Direct unauthorized access to Home (`/`), Favourites (`/favourites`), and Country Details (`/country/[id]`) redirects to Login.
+    - Browser refresh works correctly without exposing protected routes.
+    - Observed: Unknown routes currently redirect to Login rather than rendering `+not-found.tsx` in the unauthenticated state (non-blocking; unknown route fallback verification recorded for Task 05).
 
-## Task 03 Final Review Findings & Fixes
+## Pending / Deferred Items
 
-- **Async Write Ordering Fixed:** Added a serialized FIFO write queue (`enqueuePersistFavourites`) in `favouritesPersistenceMiddleware.ts` so rapid consecutive favourite mutations cannot finish out of order in AsyncStorage.
-- **Hydration Race Guard Added:** Added a monotonic sequence counter (`latestHydrationSequence`) in `hydrateFavouritesFromStorage` so stale in-flight storage reads are discarded during rapid scope/account switching.
-- **Safe Logout / Account-Switch Reset Added:** Added `resetFavouritesState` to `favouritesSlice.ts` (excluded from the persistence listener) so logout or account switching clears Redux favourites memory without overwriting the previous user's persisted AsyncStorage favourites.
-- **User Scope Encoding Hardened:** Updated `buildFavouritesScope` in `favouritesPersistence.ts` to URI-encode `userId` (`user-<encoded>`) so keys cannot collide or break namespace delimiters.
-- **RTK Query Caching Wording Corrected:** Clarified in `README.md` and `PROJECT_STATUS.md` that RTK Query uses **query-result caching** (by endpoint and serialized arguments) rather than globally normalized entity caching.
+- **Authenticated Bottom Tab & Country Details Navigation Testing:** **PENDING** Task 05 (requires real authentication flow).
+- **Unknown Route Fallback Verification:** **PENDING** Task 05 (verify `+not-found.tsx` behavior alongside authenticated/unauthenticated routing).
+- **Formal Jest Unit Test Suite:** **PENDING** Task 13.
+- **Physical Mobile & Real SecureStore Testing (Expo Go):** **DEFERRED** to Task 14.
 
-## Requirements Documented for Task 05 & Task 09
+## Task 05 Integration Requirements
 
-- **Task 05 — Preventing Credential & Token Leaks:**
-  - Do not pass passwords or tokens into persisted Redux state or long-lived RTK Query cache entries.
-  - Execute login/refresh calls via a dedicated auth service (or strip tokens in `transformResponse`, save immediately to `tokenStorage`, and set `keepUnusedDataFor: 0`) so tokens never remain in RTK Query cache.
-  - Add Redux DevTools `actionSanitizer` and `stateSanitizer` in `configureStore` if any auth mutation/action handles sensitive payloads in development.
-- **Task 05 — Logout & Auth-Dependent Hydration Flow:**
-  - **Logout:** Clear tokens via `tokenStorage.clearTokens()`, dispatch `clearSession()`, dispatch `resetFavouritesState()` (never `clearFavourites()`, which would wipe persisted user data), and call `authApi.util.resetApiState()`.
-  - **Startup / Login / Account Switch:** Resolve session first, dispatch `resetFavouritesState()`, then dispatch `hydrateFavouritesFromStorage(buildFavouritesScope(user?.id))` (falling back to `'guest'` when unauthenticated).
-- **Task 09 — Production Favourites UI & Integration:**
-  - Wire favourites screen, country card/detail toggle buttons, and end-to-end user-scoped persistence verification.
+- Replace temporary `useAuthSessionBootstrap` (`src/features/auth/useAuthSessionBootstrap.ts`) with real startup session restoration: read `tokenStorage.getTokens()`, verify via DummyJSON `/auth/me` before calling `setSession(user)`, or clear invalid tokens and call `clearSession()`.
+- Prevent credential/token leakage in RTK Query caches, Redux actions, and DevTools (strip tokens from cached responses, use `keepUnusedDataFor: 0` / dedicated auth service, and add DevTools sanitizers if needed).
+- On logout: call `tokenStorage.clearTokens()`, dispatch `clearSession()`, dispatch `resetFavouritesState()`, and call `authApi.util.resetApiState()`.
+- After auth state resolves: dispatch `resetFavouritesState()` and `hydrateFavouritesFromStorage(buildFavouritesScope(user?.id))`.
 
 ## Verification Results
 
 | Check | Command / Source | Status | Notes |
 | --- | --- | --- | --- |
-| TypeScript | `npm run typecheck` | **PASS** | 0 errors (strict mode) |
+| TypeScript | `npm run typecheck` | **PASS** | 0 errors (strict mode + Expo Router typed routes) |
 | ESLint | `npm run lint` | **PASS** | 0 errors, 0 warnings (`eslint-config-expo/flat`) |
 | Expo Doctor | `npx expo-doctor` | **PASS** | 20/20 checks passed; no issues detected |
 | Expo Dependency Compatibility | `npx expo install --check` | **PASS** | Dependencies are up to date (Expo SDK 58) |
-| Security & Storage Audit | Code inspection + Node runtime checks | **PASS** | Zero tokens/passwords in Redux/API caches; web adapter is SSR-safe and memory-only; native SecureStore has no insecure fallback; write ordering, stale hydration guard, and `resetFavouritesState` verified |
-| Expo Web Server & Preview Rendering | `npx expo start --web --port 8081` + HTTP probe | **PASS** | HTTP 200; unchanged Design System Preview verified |
-| Git Hygiene | `git status --short` | **PASS** | No temporary verification scripts or compiled outputs in repo; work strictly on `feat/state-management` |
-| Formal Jest Unit Test Suite | Planned | **PENDING** | Planned for Task 13 (Jest not installed prematurely) |
-| Physical Mobile & Real SecureStore Testing | Expo Go on real device | **DEFERRED** | Deferred to Task 14 (physical phone currently unavailable) |
+| Route Param Validation | Compiled TS runtime script (Node) | **PASS** | Verified `parseCountryIdParam` and `buildCountryDetailsHref` |
+| Manual Browser Verification (Unauthenticated Flow & Redirects) | User browser testing | **PASS** | Startup -> Login, Login <-> Register, unauthorized Home/Favourites/Country Details -> Login redirect, and browser refresh all confirmed working |
+| Unknown Route Fallback (`+not-found.tsx`) | User browser testing | **PENDING** | Unknown routes currently redirect to Login instead of showing `+not-found.tsx`; fallback verification tracked for Task 05 |
+| Authenticated Bottom Tab & Country Details Navigation | Requires real auth (Task 05) | **PENDING** | Structural/type-safe configuration complete; runtime testing awaits Task 05 |
+| Formal Jest Unit Test Suite | Planned | **PENDING** | Planned for Task 13 |
+| Physical Mobile & Real SecureStore Testing | Expo Go on real device | **DEFERRED** | Deferred to Task 14 |
 
 ## Known Limitations
 
-- **Web Session Loss on Reload:** By security design, the web token adapter stores tokens only in browser tab memory (never in `localStorage`, `sessionStorage`, or `IndexedDB`), so web sessions do not survive page reloads and are not equivalent to native Keychain/Keystore hardware security.
-- **Physical Mobile & SecureStore Testing Deferred:** Actual `expo-secure-store` behavior on iOS Keychain / Android Keystore has not been tested on a real device yet (deferred to Task 14).
-- **Transitive `npm audit` Advisories:** 3 moderate tooling advisories in `minimatch` (`@expo/fingerprint` -> `expo`); `npm audit fix --force` was not run to preserve Expo SDK 58 compatibility.
-- **Temporary Preview Active:** `src/app/index.tsx` still renders the Task 02 Design System Preview unchanged until navigation is implemented.
+- **Unknown Route Redirects to Login:** In the current unauthenticated `Stack.Protected` configuration, unknown URLs redirect to Login rather than rendering `+not-found.tsx`; tracked for verification in Task 05.
+- **Authenticated Flow Runtime Testing Pending Task 05:** No fake login button or auth bypass was added; end-to-end runtime testing of authenticated tabs (`Discover`, `Favourites`) and `Country Details` navigation is pending Task 05.
+- **Web Session Loss on Reload:** Web token storage remains memory-only and clears on reload.
+- **Physical Mobile Testing Deferred:** Real device testing via Expo Go is deferred to Task 14.
