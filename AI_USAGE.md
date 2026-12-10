@@ -2,32 +2,32 @@
 
 This document records the actual AI assistance used during the development of **TerraQuest** (`terraquest-mobile`) for IN3210 Mobile Applications Development (Assignment 2).
 
-## Task 01 — Project Initialization
+## Task 01 — Project Initialization & Closure
 
 - **Date:** 2026-12-10
 - **Tool / Assistant:** Antigravity AI coding assistant
 - **Scope of Assistance:**
   - Verified the empty workspace directory and checked installed Node.js, npm, and Git versions.
   - Initialized the Expo TypeScript + Expo Router project using `npx create-expo-app@latest . --yes`.
-  - Updated `app.json` (`name: "TerraQuest"`, `slug: "terraquest-mobile"`, `scheme: "terraquest"`) and `package.json` (removed `reset-project` script, added `typecheck` script).
-  - Removed starter template demonstration screens, components, hooks, constants, scripts, and unused demo image assets while preserving required app icons, splash screen, and favicon assets.
-  - Authored the minimal cross-platform root layout (`src/app/_layout.tsx`) and temporary welcome screen (`src/app/index.tsx`) displaying the app name and tagline.
-  - Updated `.gitignore` to ensure environment secret files and local cache files are excluded.
-  - Configured ESLint via `npx expo lint` (which installed `eslint` and `eslint-config-expo` and generated `eslint.config.js`).
-  - Executed verification commands (`npx tsc --noEmit`, `npx expo lint`, and `npx expo start --web`) and verified that the welcome screen compiled and responded with HTTP 200 without runtime errors.
-  - Drafted initial documentation (`README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`).
+  - Updated `app.json`, `package.json`, `.gitignore`, removed starter demo files/assets, and authored the initial minimal welcome screen (`src/app/_layout.tsx`, `src/app/index.tsx`).
+  - Configured ESLint via `npx expo lint` and verified `npx tsc --noEmit`, `npx expo lint`, `npm audit`, `app.json` assets, and Expo web server startup.
+  - Authored and updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
 
-## Task 01 — Final Verification and Closure
+## Task 02 — Project Architecture & Premium UI Design System
 
 - **Date:** 2026-12-10
 - **Tool / Assistant:** Antigravity AI coding assistant
 - **Scope of Assistance:**
-  - Re-ran TypeScript (`npx tsc --noEmit`) and ESLint (`npx expo lint`) checks to confirm zero errors/warnings.
-  - Verified all 7 asset paths referenced in `app.json` exist on disk.
-  - Ran `npm audit` to inspect the 3 moderate advisories (`minimatch` via `@expo/fingerprint` -> `expo`) and documented their tooling-only impact without running forced breaking upgrades.
-  - Reviewed `.gitignore` and `git status --short` (confirming Git ownership resolution, `master` branch, no remote, and no accidental file changes).
-  - Updated `PROJECT_STATUS.md`, `AI_USAGE.md`, and `README.md` with confirmed Expo Doctor (20/20), web browser (`localhost:8081`), and deferred physical mobile testing (Task 14) statuses.
-- **Corrections / Adjustments During Task 01:**
-  - During initial setup, `npx expo lint` required installing `eslint` and `eslint-config-expo` because the Expo SDK 58 default template did not pre-install ESLint; running `npx expo lint` installed compatible versions and generated `eslint.config.js`.
-  - During initial Git inspection, Windows reported a `dubious ownership` warning on `E:/terraquest-mobile`, which was subsequently resolved by the user before final closure.
-  - No fabricated AI correction examples are included.
+  - Performed pre-implementation verification on branch `feat/project-architecture` (clean working tree, existing Expo SDK 58 configuration, and existing docs/config files).
+  - Installed `@expo/vector-icons` via `npx expo install @expo/vector-icons` to provide SDK-compatible Feather icons.
+  - Designed and implemented the centralized design token system (`src/theme/tokens.ts`, `src/theme/theme.ts`, `src/theme/useAppTheme.ts`) covering brand colors, accessible light and dark semantic color tokens, typography scale, spacing, border radii, elevation, icon sizes, touch target minimums (`48dp`), and responsive breakpoints.
+  - Implemented `src/hooks/useResponsiveLayout.ts` using `useWindowDimensions`.
+  - Built 10 reusable, strongly typed, accessible components: `AppIcon`, `AppText`, `AppButton`, `AppInput`, `AppCard`, `FilterChip`, `LoadingState`, `ErrorState`, `EmptyState`, and `ScreenContainer`.
+  - Implemented the temporary Design System Preview screen (`src/features/design-system/DesignSystemPreviewScreen.tsx`) and connected it via `src/app/index.tsx`.
+  - Executed `npm run typecheck`, `npm run lint`, `npx expo-doctor`, `npx expo install --check`, and Expo Web server startup/HTTP verification (`http://localhost:8081`).
+  - Attempted automated Chrome DevTools responsive browser verification; when Chrome remote debugging was unavailable (`DevToolsActivePort` `ENOENT`), verified Metro bundling and HTTP 200 SSR output directly and recorded visual viewport verification as pending manual check.
+  - Updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
+- **Corrections / Adjustments During Task 02:**
+  - Confirmed `@expo/vector-icons` was absent from `package.json` before writing `AppIcon` and installed it via `npx expo install @expo/vector-icons` to preserve SDK 58 compatibility.
+  - Avoided mint green (`#69C6A0`) as text on white surfaces by introducing a dedicated high-contrast `accentText` token (`#1E6B52`) in `lightColors` while keeping `#69C6A0` for dark-surface accents and badges.
+  - No fabricated AI correction examples or testing evidence are included.
