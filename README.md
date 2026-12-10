@@ -16,129 +16,68 @@ TerraQuest is a cross-platform country discovery and travel wishlist mobile appl
 ## Current Status
 
 - **Task 01 (Project Initialization):** Complete and verified.
-- **Task 02 (Project Architecture & Design System):** Complete. Feature-based architectural conventions, centralized light/dark design tokens, 10 reusable accessible UI/layout components, and a temporary Design System Preview screen are implemented. Application features (auth, navigation flows, APIs, Redux, favourites, Smart Search) will be implemented in subsequent tasks.
+- **Task 02 (Project Architecture & Design System):** Complete and visually approved.
+- **Task 03 (Redux Toolkit, RTK Query & Storage Architecture):** Complete. Strongly typed Redux store, auth & favourites state foundations, separated RTK Query API bases (`authApi` and `countriesApi`), platform-specific token storage adapters, and versioned AsyncStorage persistence infrastructure are in place. Production screens, navigation flows, and live API endpoints will be implemented in subsequent tasks.
 
 ## Architecture Conventions
 
 TerraQuest uses a feature-based modular architecture with TypeScript path aliases (`@/*` -> `./src/*`, `@/assets/*` -> `./assets/*`) and direct imports (avoiding unnecessary barrel exports and circular dependencies):
 
-- `src/app/` — Expo Router route files and layouts only (thin screens delegating to `src/features/`).
-- `src/features/` — Feature-specific UI, hooks, and business logic.
-  - Current: `src/features/design-system/` (temporary Task 02 preview).
-  - Planned feature boundaries:
-    - `src/features/auth/` — DummyJSON authentication, login/register forms (React Hook Form + Zod), SecureStore session handling.
-    - `src/features/countries/` — REST Countries discovery feed, country cards, and country detail views.
-    - `src/features/favourites/` — Saved travel wishlist management and AsyncStorage persistence.
-    - `src/features/search/` — Mandatory Smart Search (debounced query input, region filter chips, combined filtering).
+- `src/app/` — Expo Router route files and layouts only (`_layout.tsx` integrates `StoreProvider` + `SafeAreaProvider`; `index.tsx` delegates to the temporary Design System Preview).
+- `src/features/` — Feature-specific UI, state slices, hooks, and business logic:
+  - `src/features/design-system/` — Temporary Task 02 Design System Preview.
+  - `src/features/auth/` — Authentication state foundation (`authTypes.ts`, `authSlice.ts`). Login/register UI & API endpoints planned for Task 05.
+  - `src/features/favourites/` — Favourites state foundation (`favouritesTypes.ts`, `favouritesSlice.ts`, `favouritesPersistenceMiddleware.ts`). Production UI & auth-scoped hydration wiring planned for Task 09.
+  - Planned: `src/features/countries/`, `src/features/search/`.
+- `src/store/` — Centralized Redux Toolkit store (`store.ts`), typed hooks (`hooks.ts`), and SSR-safe `StoreProvider.tsx`.
+- `src/services/api/` — Separated RTK Query API bases (`apiConfig.ts`, `authApi.ts`, `countriesApi.ts`).
+- `src/services/storage/` — Platform-specific storage adapters (`types.ts`, `tokenStorage.ts`, `tokenStorage.native.ts`, `tokenStorage.web.ts`, `asyncStorage.ts`, `favouritesPersistence.ts`).
 - `src/components/ui/` — Reusable, strongly typed UI primitives (`AppText`, `AppButton`, `AppInput`, `AppCard`, `AppIcon`, `FilterChip`, `LoadingState`, `ErrorState`, `EmptyState`).
 - `src/components/layout/` — Shared screen and layout wrappers (`ScreenContainer`).
 - `src/theme/` — Centralized design tokens (`tokens.ts`), light/dark theme objects (`theme.ts`), and `useAppTheme.ts`.
 - `src/hooks/` — Shared reusable hooks (`useResponsiveLayout.ts`).
-- `src/services/` — Planned shared API/storage services (created when needed).
-- `src/store/` — Planned Redux Toolkit & RTK Query configuration (created when needed).
-- `src/types/` — Planned shared TypeScript domain types (created when needed).
-- `src/utils/` — Planned shared pure utility functions (created when needed).
-- `assets/` — Application icons, splash screen, and static media.
+
+## State Management, RTK Query & Storage Architecture
+
+### Redux Toolkit & RTK Query
+- **Store:** Configured via `createAppStore()` in `src/store/store.ts` with default Redux Toolkit serializability and immutability checks enabled, typed `RootState`/`AppDispatch` exports, and typed `useAppDispatch`/`useAppSelector` hooks in `src/store/hooks.ts`.
+- **Why RTK Query:** Chosen over manual `fetch`/Axios thunks because it integrates natively with Redux Toolkit, provides built-in **query-result caching** (cached by endpoint and serialized arguments, not globally normalized entity caching), request deduplication, consistent loading/error state management, tag-based cache invalidation, and clean endpoint injection (`injectEndpoints`) without extra HTTP client dependencies.
+- **API Separation:**
+  - `authApi` (`https://dummyjson.com`, `reducerPath: 'authApi'`) reads session tokens exclusively from `tokenStorage` in `prepareHeaders`.
+  - `countriesApi` (`https://restcountries.com/v3.1`, `reducerPath: 'countriesApi'`) never reads `tokenStorage` and never sends `Authorization` headers, preventing credential leakage to public third-party endpoints.
+
+### Security & Storage Boundaries
+- **Redux Auth State:** Holds only non-sensitive profile metadata (`id`, `username`, `email`, `firstName`, `lastName`, optional `image`), `status`, `isInitialized`, and `lastError`. Access tokens, refresh tokens, and passwords are never stored in Redux or AsyncStorage.
+- **Future Task 05 Credential & Token Leak Prevention:** When implementing login/refresh flows in Task 05, credentials and tokens must not leak into RTK Query caches, Redux actions, or DevTools:
+  - Prefer executing credentialed login requests through a dedicated auth service (or strip tokens in `transformResponse` / immediately store them in `tokenStorage` and avoid caching raw auth responses) so passwords and tokens never sit in RTK Query mutation state.
+  - Add a Redux DevTools `actionSanitizer` and `stateSanitizer` in `configureStore` if any auth action carries sensitive arguments during development.
+- **Future Task 05 Logout & Auth-Dependent Hydration Flow:**
+  - On logout: call `tokenStorage.clearTokens()`, dispatch `clearSession()`, dispatch `resetFavouritesState()` (clearing Redux memory without overwriting the user's persisted AsyncStorage favourites), and call `authApi.util.resetApiState()`.
+  - On startup / login / account switch: resolve auth session first, call `resetFavouritesState()`, then dispatch `hydrateFavouritesFromStorage(buildFavouritesScope(user?.id))`.
+- **Native Token Storage (`tokenStorage.native.ts`):** Uses `expo-secure-store` (iOS Keychain / Android Keystore) with explicit availability and error handling and no silent fallback to insecure storage.
+- **Web Token Storage (`tokenStorage.web.ts`):** Uses an isolated in-memory browser adapter (resolved automatically by Metro on Web). Never writes tokens to `localStorage`, `sessionStorage`, or `IndexedDB`, never shares module-level state across SSR requests, and clears tokens on page reload. *(Web memory storage is for development/preview only and is not equivalent to native Keychain/Keystore security.)*
+- **General Persistence (`asyncStorage.ts` & `favouritesPersistence.ts`):** Uses `@react-native-async-storage/async-storage` for non-sensitive data only, with namespaced versioned keys (`terraquest:favourites:v1:<scope>`), runtime JSON/schema validation, duplicate-free ISO alpha-3 country codes, serialized asynchronous writes, stale-hydration request guards, and a hydration guard (`isHydrated === true`) so unhydrated empty state cannot overwrite persisted favourites.
 
 ## Design System Overview
 
-- **Brand Palette:**
-  - Primary: `#103F38` (Deep Forest Teal)
-  - Accent: `#69C6A0` (Mint Green — used for badges/accents on dark surfaces, never as low-contrast text on white)
-  - Secondary Accent: `#D9AF70` (Warm Sand Gold)
-  - Light Background: `#F5F7F2`
-  - Light Surface: `#FFFFFF`
-  - Primary Light Text: `#142D2A`
-- **Themes:** Both `lightTheme` and `darkTheme` semantic token sets are defined in `src/theme/tokens.ts` and `src/theme/theme.ts` (defaults to `lightTheme`; persistent dark mode toggle is planned for a later task).
-- **Typography & Icons:** System fonts (`System` / `Roboto`) across 9 semantic variants (`display`, `h1`, `h2`, `h3`, `body`, `bodyStrong`, `caption`, `label`, `overline`) and centralized Feather icons via `@expo/vector-icons/Feather` (`AppIcon`).
-- **Accessibility & Responsiveness:** Minimum `48dp` touch targets on interactive controls, semantic accessibility roles/labels/states, and responsive breakpoints (`useResponsiveLayout`) supporting small mobile (`320px`), standard/large mobile (`375px`–`390px`), tablet (`768px`), and centered desktop web (`1280px+`, max width `960px`).
-
-## Prerequisites
-
-- Node.js (verified with `v22.16.0`)
-- npm (verified with `10.9.2`)
-- Git (verified with `2.49.0`)
-- Expo Go app on an Android or iOS physical device for mobile testing (no Android Studio, Android SDK, or emulator required)
+- **Brand Palette:** Primary `#103F38`, Accent `#69C6A0` (dark-surface accents/badges only; light accent text uses `#1E6B52`), Secondary Accent `#D9AF70`, Light Background `#F5F7F2`, Light Surface `#FFFFFF`, Primary Light Text `#142D2A`.
+- **Themes:** Light and dark token sets defined in `src/theme/tokens.ts` and `src/theme/theme.ts` (defaults to `lightTheme`).
+- **Accessibility & Responsiveness:** Minimum `48dp` touch targets, Feather icons via `@expo/vector-icons`, and responsive breakpoints (`useResponsiveLayout`, max content width `960px`).
 
 ## Setup & Commands
 
-Install dependencies:
-
 ```bash
 npm install
-```
-
-Start the Expo development server:
-
-```bash
-npm start
-```
-
-Start the web application in the browser (typically at `http://localhost:8081`):
-
-```bash
-npm run web
-```
-
-Run Expo project diagnostics and dependency check:
-
-```bash
-npx expo-doctor
+npm start            # Start Expo development server
+npm run web          # Start web app (http://localhost:8081)
+npm run typecheck    # TypeScript strict check
+npm run lint         # Expo ESLint check
+npx expo-doctor      # Expo diagnostics
 npx expo install --check
-```
-
-Run TypeScript typechecking and ESLint:
-
-```bash
-npm run typecheck
-npm run lint
 ```
 
 ## Testing with Expo Go
 
-1. Install **Expo Go** from the Google Play Store (Android) or Apple App Store (iOS).
-2. Ensure your phone and development computer are connected to the same Wi-Fi network.
-3. Run `npm start` in the project directory (or `npx expo start --tunnel` if LAN connections are blocked).
-4. Scan the QR code shown in the terminal using Expo Go (Android) or the Camera app (iOS).
-
-## Current Project Structure
-
-```text
-terraquest-mobile/
-├── assets/
-│   ├── expo.icon/
-│   └── images/
-├── src/
-│   ├── app/
-│   │   ├── _layout.tsx
-│   │   └── index.tsx
-│   ├── components/
-│   │   ├── layout/
-│   │   │   └── ScreenContainer.tsx
-│   │   └── ui/
-│   │       ├── AppButton.tsx
-│   │       ├── AppCard.tsx
-│   │       ├── AppIcon.tsx
-│   │       ├── AppInput.tsx
-│   │       ├── AppText.tsx
-│   │       ├── EmptyState.tsx
-│   │       ├── ErrorState.tsx
-│   │       ├── FilterChip.tsx
-│   │       └── LoadingState.tsx
-│   ├── features/
-│   │   └── design-system/
-│   │       └── DesignSystemPreviewScreen.tsx
-│   ├── hooks/
-│   │   └── useResponsiveLayout.ts
-│   └── theme/
-│       ├── theme.ts
-│       ├── tokens.ts
-│       └── useAppTheme.ts
-├── app.json
-├── eslint.config.js
-├── package.json
-├── tsconfig.json
-├── PROJECT_STATUS.md
-├── AI_USAGE.md
-└── README.md
-```
+1. Install **Expo Go** on Android (Play Store) or iOS (App Store).
+2. Connect phone and computer to the same Wi-Fi network.
+3. Run `npm start` (or `npx expo start --tunnel` if LAN is blocked) and scan the QR code.
