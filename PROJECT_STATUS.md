@@ -1,8 +1,8 @@
 # TerraQuest — Project Status
 
 **Last Updated:** 2026-12-10
-**Current Phase:** Task 05 — Premium Authentication Experience & Secure Session Management (Hydration Fix Applied; Final Review Complete)
-**Current Branch:** `feat/authentication`
+**Current Phase:** Task 06 — Production Country API Integration (Complete)
+**Current Branch:** `feat/countries-api`
 
 ## Completed Tasks
 
@@ -10,38 +10,43 @@
 - **Task 02 — Project Architecture & Premium UI Design System (Approved & Closed)**
 - **Task 03 — Redux Toolkit, RTK Query & Storage Architecture (Verified & Closed)**
 - **Task 04 — Production Navigation Architecture (Verified & Closed)**
-- **Task 05 — Premium Authentication Experience & Secure Session Management**
-  - Installed `react-hook-form@^7.93.0`, `zod@^4.6.7`, and `@hookform/resolvers@^7.0.13` via `npx expo install`.
-  - Implemented Zod validation schemas (`src/features/auth/authSchemas.ts`), direct-`fetch` DummyJSON auth service (`src/services/api/authService.ts` with `credentials: 'omit'`), race-safe session lifecycle manager (`src/features/auth/authSessionManager.ts`), and real `useAuthSessionBootstrap.ts` with network-error recovery UI.
-  - Built production `AuthBrandHeader.tsx`, `LoginScreen.tsx`, `RegisterScreen.tsx`, updated `DiscoverScreenShell.tsx` with authenticated user header + logout, and retired obsolete auth shells.
-  - **User Visual Verification Confirmed (Screenshots):**
-    - Login screen, Registration screen, and authenticated Discover screen render cleanly with approved TerraQuest branding and desktop layouts.
-    - Successful authentication opens Discover, displays the authenticated user's name (`Emily Johnson`), and renders Discover & Favourites bottom tabs.
-  - **Hydration Warning Investigation & Fix:**
-    - Inspected live SSR HTML from `http://localhost:8081/login` and confirmed the root cause: `useWindowDimensions()` returned `0 × 0` on the Expo Web server (`paddingLeft: 12px, paddingRight: 12px` in `ScreenContainer`), whereas initial client hydration computed live window padding (`32px` on desktop / `16px` on mobile), triggering React 19's hydration attribute mismatch warning.
-    - Fixed in `src/hooks/useResponsiveLayout.ts` using React 19's `useSyncExternalStore` with a deterministic SSR/hydration server snapshot (`SSR_DEFAULT_LAYOUT`, `16px` padding) that switches to live `useWindowDimensions()` immediately after hydration on web while keeping immediate native dimensions on Android/iOS (no `suppressHydrationWarning` or log suppression used).
-    - Added small-mobile card padding (`md` at `<=359px`) and `32px` bottom scroll clearance in `RegisterScreen.tsx` so all inputs, submit button, and return-to-login link remain comfortably reachable on short viewports.
+- **Task 05 — Premium Authentication Experience & Secure Session Management (Verified & Closed)**
+- **Task 06 — Production Country API Integration (Complete)**
+  - Verified live that `https://restcountries.com/v3.1` is deprecated (`countries.version_deprecated`) and selected **APICountries** (`https://www.apicountries.com`) as a verified free, unauthenticated, CORS-enabled (`Access-Control-Allow-Origin: *`) public country API in the same Travel & Countries domain.
+  - Updated `src/services/api/apiConfig.ts` (`COUNTRIES_API_BASE_URL`, `API_REQUEST_TIMEOUT_MS = 12000`, enhanced `normalizeApiError` with `ApiErrorKind` and plain-text 404 handling) and `src/services/api/countriesApi.ts` (12s timeout, `credentials: 'omit'`, 5-minute query-result cache, zero auth headers).
+  - Created strongly typed internal domain models (`src/features/countries/countryTypes.ts`: `CountrySummary`, `CountryDetails`, `CountryRegion`, `CountryName`, `CountryFlag`, `CountryCurrency`).
+  - Created Zod runtime validation & transformation utilities (`src/features/countries/countryTransformers.ts`) with code normalization, deduplication, deterministic sorting, optional-field safety, and malformed-payload rejection.
+  - Injected RTK Query endpoints (`src/features/countries/countriesEndpoints.ts`: `getCountries`, `getCountryByCode`; hooks `useGetCountriesQuery`, `useGetCountryByCodeQuery`) into the existing `countriesApi` without modifying `store.ts` or adding dependencies.
+  - Preserved all existing authentication, navigation, design system, and temporary screen shells unchanged.
+
+## Pending / Deferred Tasks
+
+- **Task 07:** Production Discover / Country List UI (cards, loading/error/empty states, pull-to-refresh).
+- **Task 08:** Production Country Details UI (fetching by validated ISO alpha-3 code).
+- **Task 09:** Production Favourites UI & toggle buttons.
+- **Task 10:** Mandatory Smart Search (debounced local search + region filter chips on cached `getCountries` data).
+- **Task 13:** Formal Jest unit test suite.
+- **Task 14:** Physical mobile & real SecureStore testing via Expo Go (**DEFERRED**).
 
 ## Verification Results
 
 | Check | Category | Status | Details |
 | --- | --- | --- | --- |
-| TypeScript (`npm run typecheck`) | Static check | **PASS** | 0 errors (strict mode + typed routes) |
+| TypeScript (`npm run typecheck`) | Static check | **PASS** | 0 errors |
 | ESLint (`npm run lint`) | Static check | **PASS** | 0 errors, 0 warnings |
 | Expo Doctor (`npx expo-doctor`) | Expo check | **PASS** | 20/20 checks passed |
-| Dependency Compatibility (`npx expo install --check`) | Expo check | **PASS** | Dependencies are up to date (Expo SDK 58) |
+| Dependency Compatibility (`npx expo install --check`) | Expo check | **PASS** | Dependencies are up to date |
 | Git Diff Check (`git diff --check`) | Git hygiene | **PASS** | 0 issues |
-| Auth Schemas, Parsing, Storage Failure, Lifecycle, Logout, Race Conditions & Favourites Isolation | Executable Node unit/mocked storage checks | **PASS** | `ALL_TASK05_UNIT_AND_LIFECYCLE_CHECKS_PASSED` |
-| Live DummyJSON API (`/auth/login`, `/auth/me`, `/users/add`) | Actual live API verification | **PASS** | `LIVE_DUMMYJSON_VERIFIED user=Emily regId=209` (no tokens or passwords logged) |
-| SSR HTML Hydration Padding Check | HTTP probe on `localhost:8081/login` | **PASS** | Confirmed deterministic `padding-right:16px;padding-left:16px` (`HAS_12PX_MISMATCH: False`) |
-| Desktop Login, Register & Authenticated Discover Visual Review | User screenshots | **PASS** | Confirmed by user (Emily Johnson displayed, tabs visible, branding approved) |
-| Extension-Free Browser Confirmation of Zero Hydration Overlay & Mobile Viewports (`320px`, `375px`, `390px`) | Manual browser testing | **PENDING** | Reload `http://localhost:8081/login` in an extension-free/Incognito window to confirm zero LogBox hydration toast and inspect `320px`/`375px`/`390px` widths |
-| Formal Jest Unit Test Suite | Automated test suite | **PENDING** | Scheduled for Task 13 |
-| Physical Mobile & Real SecureStore Testing | Expo Go on real device | **DEFERRED** | Deferred to Task 14 |
+| Live API Verification (`apicountries.com`) | Live Node HTTP + RTK Query | **PASS** | `GET /countries` returned **250** valid country records; `LKA` (Sri Lanka) & `JPN` (Japan) details verified with live `200 image/png` FlagCDN URLs; `ZZZ` returned `404` -> `NOT_FOUND`; `INVALID` short-circuited with `400` `BAD_REQUEST` |
+| CORS Header Verification | Live Node HTTP with `Origin: http://localhost:8081` | **PASS (Header Verified)** | Server returns `Access-Control-Allow-Origin: *` on `/countries`, `/alpha/LKA`, `/alpha/JPN`, and `/alpha/INVALID`; live in-browser `fetch()` execution pending Task 07 UI wiring |
+| Transformers, Error Normalization, RTK Query Cache & Zero-Auth-Header Checks | Executable Node mocked checks | **PASS** | `ALL_TASK06_UNIT_AND_RTKQ_CHECKS_PASSED` (verified empty list, malformed rejection, partial malformed preservation, deduplication, cache reuse for `'lka'`/`' LKA '`, and zero `Authorization` headers) |
+| In-Browser Live Fetch Verification | Browser runtime | **PENDING** | No UI screen invokes `useGetCountriesQuery` yet (Task 07); server CORS header `Access-Control-Allow-Origin: *` confirmed |
+| Formal Jest Unit Test Suite | Automated tests | **PENDING** | Scheduled for Task 13 |
+| Physical Mobile Testing (Expo Go) | Real device | **DEFERRED** | Deferred to Task 14 |
 
 ## Known Limitations
 
-- **Final Incognito Browser Confirmation Pending:** Chrome DevTools automation is unavailable in this environment (`DevToolsActivePort` not enabled), so final visual confirmation that the hydration overlay is gone (including verifying no browser extension injects DOM attributes) and inspecting `320px`/`375px`/`390px` mobile viewports remains pending manual check in an Incognito browser window.
-- **DummyJSON Simulated Registration:** `POST /users/add` does not persist new credentials for login.
-- **Web Memory-Only Sessions:** Web tokens clear on reload and are not equivalent to native Keychain/Keystore security.
-- **Physical Device & Real SecureStore Testing:** Deferred to Task 14.
+- **APICountries `official` Name Field:** APICountries returns a single `name` string (and `nativeName`) rather than a separate English official name; `CountryName.official` is intentionally `null` rather than fabricated.
+- **Public API Availability:** As a free third-party public API, APICountries is subject to external uptime and rate limits; mitigated with 5-minute RTK Query caching, 12-second timeouts, and explicit user-triggered refetch.
+- **Live Browser-Origin Fetch Check Pending Task 07:** While `Access-Control-Allow-Origin: *` was confirmed in HTTP response headers with `Origin: http://localhost:8081`, actual browser-origin execution will be verified when Task 07 connects `useGetCountriesQuery` to Discover.
+- **Physical Mobile Testing Deferred:** Deferred to Task 14.

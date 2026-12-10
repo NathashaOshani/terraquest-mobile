@@ -2,9 +2,30 @@ import type { SerializedError } from '@reduxjs/toolkit';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
 
 export const AUTH_API_BASE_URL = 'https://dummyjson.com';
-export const COUNTRIES_API_BASE_URL = 'https://restcountries.com/v3.1';
+
+/**
+ * Public country data API base URL.
+ *
+ * Replaced `https://restcountries.com/v3.1` after live verification confirmed
+ * v3.1 deprecation (`countries.version_deprecated`). APICountries provides
+ * free, unauthenticated JSON endpoints (`/countries`, `/alpha/{code}`) with
+ * `Access-Control-Allow-Origin: *` and reliable FlagCDN image URLs.
+ */
+export const COUNTRIES_API_BASE_URL = 'https://www.apicountries.com';
+
+export const API_REQUEST_TIMEOUT_MS = 12_000;
+
+export type ApiErrorKind =
+  | 'NETWORK'
+  | 'TIMEOUT'
+  | 'NOT_FOUND'
+  | 'BAD_REQUEST'
+  | 'INVALID_RESPONSE'
+  | 'HTTP_ERROR'
+  | 'UNKNOWN';
 
 export interface NormalizedApiError {
+  kind: ApiErrorKind;
   status: number | string;
   message: string;
 }
@@ -25,18 +46,37 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
   if (isFetchBaseQueryError(error)) {
     if (typeof error.status === 'number') {
       const data = error.data as { message?: unknown } | undefined;
-      const serverMessage =
+      const customMessage =
         typeof data?.message === 'string' && data.message.trim().length > 0
           ? data.message.trim()
-          : `Request failed with status ${error.status}.`;
+          : null;
+
+      if (error.status === 404) {
+        return {
+          kind: 'NOT_FOUND',
+          status: 404,
+          message: customMessage ?? 'The requested item could not be found.',
+        };
+      }
+
+      if (error.status === 400) {
+        return {
+          kind: 'BAD_REQUEST',
+          status: 400,
+          message: customMessage ?? 'The request parameters were invalid.',
+        };
+      }
+
       return {
+        kind: 'HTTP_ERROR',
         status: error.status,
-        message: serverMessage,
+        message: customMessage ?? `Request failed with status ${error.status}. Please try again.`,
       };
     }
 
     if (error.status === 'FETCH_ERROR') {
       return {
+        kind: 'NETWORK',
         status: 'FETCH_ERROR',
         message: 'Network error. Please check your internet connection and try again.',
       };
@@ -44,19 +84,41 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
 
     if (error.status === 'TIMEOUT_ERROR') {
       return {
+        kind: 'TIMEOUT',
         status: 'TIMEOUT_ERROR',
         message: 'The request timed out. Please try again.',
       };
     }
 
     if (error.status === 'PARSING_ERROR') {
+      if (error.originalStatus === 404) {
+        return {
+          kind: 'NOT_FOUND',
+          status: 404,
+          message: 'The requested item could not be found.',
+        };
+      }
       return {
+        kind: 'INVALID_RESPONSE',
         status: 'PARSING_ERROR',
         message: 'Received an unexpected response format from the server.',
       };
     }
 
+    if (error.status === 'CUSTOM_ERROR') {
+      const safeMessage =
+        typeof error.error === 'string' && error.error.trim().length > 0
+          ? error.error.trim()
+          : 'Received invalid data from the server.';
+      return {
+        kind: 'INVALID_RESPONSE',
+        status: 'CUSTOM_ERROR',
+        message: safeMessage,
+      };
+    }
+
     return {
+      kind: 'UNKNOWN',
       status: error.status,
       message: 'An unexpected request error occurred.',
     };
@@ -64,12 +126,14 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
 
   if (isSerializedError(error) && typeof error.message === 'string' && error.message.length > 0) {
     return {
+      kind: 'UNKNOWN',
       status: error.code ?? 'SERIALIZED_ERROR',
       message: error.message,
     };
   }
 
   return {
+    kind: 'UNKNOWN',
     status: 'UNKNOWN_ERROR',
     message: 'An unexpected error occurred.',
   };

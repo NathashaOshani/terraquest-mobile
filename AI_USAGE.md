@@ -69,3 +69,17 @@ This document records the actual AI assistance used during the development of **
   - During the Task 05 hydration warning investigation, inspecting live SSR HTML from `http://localhost:8081/login` revealed that `useWindowDimensions()` returned `0 × 0` on SSR (`paddingLeft/Right: 12px` in `ScreenContainer`) versus live browser dimensions (`32px`/`16px`) during client hydration. An initial `useEffect` + `useState` fix was flagged by ESLint (`react-hooks/set-state-in-effect`); replaced it with React 19's `useSyncExternalStore` (`getServerSnapshot` returning `Platform.OS !== 'web'`), which passed TypeScript and ESLint cleanly and produced deterministic `16px` SSR/hydration padding without any warning suppression.
   - Added small-mobile card padding (`md` at `<=359px`) and `32px` bottom scroll clearance in `RegisterScreen.tsx` to ensure all form controls remain reachable on compact viewports.
   - No fabricated AI correction examples or testing evidence are included.
+
+## Task 06 — Production Country API Integration
+
+- **Date:** 2026-12-10
+- **Tool / Assistant:** Antigravity AI coding assistant
+- **Scope of Assistance:**
+  - Verified clean branch `feat/countries-api` and probed `https://restcountries.com/v3.1` live, discovering it was deprecated (`countries.version_deprecated`).
+  - Investigated free public alternatives and verified **APICountries** (`https://www.apicountries.com`) live across `/countries` (250 records), `/alpha/LKA`, `/alpha/JPN`, `/alpha/INVALID`, FlagCDN image URLs, and CORS headers (`Access-Control-Allow-Origin: *`).
+  - Implemented internal country domain models (`src/features/countries/countryTypes.ts`), Zod runtime transformers (`src/features/countries/countryTransformers.ts`), updated `src/services/api/apiConfig.ts` and `src/services/api/countriesApi.ts`, and injected RTK Query endpoints (`src/features/countries/countriesEndpoints.ts`).
+  - Executed `npm run typecheck`, `npm run lint`, `npx expo-doctor`, `npx expo install --check`, `git diff --check`, mocked unit/RTK Query cache/header checks, and live RTK Query integration checks.
+  - Updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
+- **Actual Corrections / Adjustments During Task 06:**
+  - Live RTK Query testing of `getCountryByCode('ZZZ')` revealed that APICountries returns HTTP `404` with plain text (`"Country not found"`) instead of JSON, causing `fetchBaseQuery` to surface `status: 'PARSING_ERROR', originalStatus: 404` instead of `status: 404`; updated both `countriesEndpoints.ts` and `apiConfig.ts` to handle `originalStatus === 404` as `NOT_FOUND`, after which live verification passed cleanly.
+  - No fabricated AI correction examples or testing evidence are included.
