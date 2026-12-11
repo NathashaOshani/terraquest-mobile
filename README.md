@@ -25,7 +25,25 @@ TerraQuest is a cross-platform country discovery and travel wishlist mobile appl
 - **Task 08 (Premium Country Details Experience):** Complete and verified.
 - **Task 09 (Advanced Favourites & Personal Collection):** Complete and verified.
 - **Task 10 (Advanced Smart Search & Filters — Mandatory Twist):** Complete and verified (including scroll-position preservation UX fix).
-- **Task 11 (Premium App Experience & Personalization):** Complete. Added branded Welcome Screen, 3-step first-time Onboarding with versioned AsyncStorage persistence, enhanced Discover Home (personalized greeting, Destination of the Day, Explore by Region tiles, Surprise Me, Recently Viewed strip), user-scoped Recently Viewed persistence, and a protected Profile Screen with collection stats and real account actions.
+- **Task 11 (Premium App Experience & Personalization):** Complete and verified (including native flag-container layout fix).
+- **Task 12 (Persistent Dark Mode & Appearance Settings — Assignment Bonus Feature):** Complete. Application-wide `Light`, `Dark`, and `System` appearance modes backed by Redux Toolkit, versioned AsyncStorage (`terraquest:appearance:v1:app`), FIFO write ordering, stale-hydration protection, SSR-safe `useAppTheme()`, accessible Profile Appearance controls, and WCAG AA dark-mode contrast polish across all screens.
+
+## Persistent Dark Mode & Appearance Architecture (Task 12 — Bonus Feature)
+
+- **Preference vs. Resolved Theme (`src/theme/appearanceTypes.ts`, `src/theme/useAppTheme.ts`):**
+  - Keeps `AppearancePreference` (`'light' | 'dark' | 'system'`, default `'system'`) separate from `ResolvedAppearance` (`'light' | 'dark'`). System mode follows `useColorScheme()` and safely falls back to `'light'` if unavailable.
+  - `useAppTheme()` uses React 19 `useSyncExternalStore` so Expo Web SSR and initial client hydration deterministically render `lightTheme` with zero React hydration mismatches, then immediately apply the hydrated/system resolved theme.
+- **Persistence & Ordering (`src/services/storage/appearancePersistence.ts`, `src/features/appearance/`):**
+  - Stored under `terraquest:appearance:v1:app` as a device-level preference independent of auth tokens, favourites, search history, and recently viewed items—so the chosen theme survives app restarts and logouts.
+  - `appearancePersistenceMiddleware` serializes rapid `Light`/`Dark`/`System` changes through a FIFO write queue, protects against stale startup hydration via a monotonic revision counter, and surfaces `storageError` transparently if storage fails.
+- **Semantic Design Tokens & Contrast (`src/theme/tokens.ts`):**
+  - Layered dark forest palette (`#101B19` background, `#182A26` surface, `#203630` subtle surface, `#EFF8F2` primary text, `#ABC4B8` secondary text, `#69C6A0` primary accent with `#0B231F` dark text on primary buttons for 9.5:1 contrast, `#D9AF70` warm sand accent).
+  - Updated `FavouriteButton` and `ExploreByRegionSection` selected states to use `onPrimary` in Dark Mode so icons and labels maintain WCAG AA+ contrast.
+- **Profile Appearance Controls (`src/features/appearance/AppearanceSettingsCard.tsx`):**
+  - Accessible `radiogroup` inside `ProfileScreen` (`Light` / `Dark` / `System`, `>=48dp` targets, Feather `sun`/`moon`/`smartphone` icons, live System mode indicator).
+- **Navigation & Status Bar:**
+  - Root, `(auth)`, and `(app)` Stack layouts and `(tabs)` bottom tabs consume `useAppTheme()` for backgrounds, headers, borders, and `StatusBar` style (`'light'` in Dark Mode, `'dark'` in Light Mode). Note: Android system navigation bar button tint customization beyond Expo Go's defaults is a known Expo Go limitation.
+- **Deferred / Upcoming Features:** Real-world travel photography, photographic destination galleries, Sticky Search Bar, dedicated Search tab, collapsible search filters, and four-tab navigation (deferred to a future Premium Visual & Navigation Enhancement task); formal Jest test suite (Task 13).
 
 ## Welcome, Onboarding & Personalization Architecture (Task 11)
 

@@ -8,6 +8,7 @@ import { AppButton } from '@/components/ui/AppButton';
 import { AppCard } from '@/components/ui/AppCard';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { AppText } from '@/components/ui/AppText';
+import { AppearanceSettingsCard } from '@/features/appearance/AppearanceSettingsCard';
 import { logoutSession } from '@/features/auth/authSessionManager';
 import { selectAuthUser } from '@/features/auth/authSlice';
 import { getUserInitials } from '@/features/countries/countryFormatters';
@@ -237,6 +238,9 @@ export function ProfileScreen() {
               </View>
             </AppCard>
           </View>
+
+          {/* Appearance Settings */}
+          <AppearanceSettingsCard />
 
           {/* Action Feedback */}
           {feedback ? (
