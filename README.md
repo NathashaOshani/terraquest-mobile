@@ -27,7 +27,8 @@ TerraQuest is a cross-platform country discovery and travel wishlist mobile appl
 - **Task 10 (Advanced Smart Search & Filters — Mandatory Twist):** Complete and verified (including scroll-position preservation UX fix).
 - **Task 11 (Premium App Experience & Personalization):** Complete and verified (including native flag-container layout fix).
 - **Task 12 (Persistent Dark Mode & Appearance Settings — Assignment Bonus Feature):** Complete and verified.
-- **Task 12B (Premium Visual, Global Photography & Navigation Transformation):** Complete. Built a 4-tier hybrid photography architecture covering **228 / 250 countries & territories (91.2%)** across all 6 regions (`16` curated local JPEGs + `4` editorial scenes = `3.57 MB` plus `212` authoritative Wikidata ISO-code-matched, Wikimedia Commons license-verified remote 640px JPEGs with `0 MB` added bundle size), photographic Welcome & 3-step Onboarding, photographic `ExploreByRegionSection`, four-tab navigation (`Discover`, `Search`, `Favourites`, `Profile`), dedicated Smart Search screen with sticky `SearchBar` and collapsible advanced filters, photographic `CountryCard` / `DestinationOfTheDayCard` / `RecentlyViewedSection`, and immersive photographic `CountryDetailsScreen` with gallery & accessible photo credits.
+- **Task 12B (Premium Visual, Global Photography & Navigation Transformation):** Complete and verified (`228/250` destinations, `91.2%` coverage).
+- **Task 13 (Automated Testing & Regression Protection):** Complete. Configured Expo SDK 58 `jest-expo` + Jest 30 + React Native Testing Library v14 with `11` test suites and `46` passing automated tests covering Smart Search, Favourites, Account Isolation, Auth, Country API validation, Navigation, Dark Mode, Destination Photography, Recently Viewed, Onboarding, and critical UI component interactions (`docs/TESTING.md`).
 
 ## Premium Visual, Global Photography & Four-Tab Navigation Architecture (Task 12B)
 

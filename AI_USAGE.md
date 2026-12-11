@@ -202,3 +202,17 @@ This document records the actual AI assistance used during the development of **
   - **Host disk space (`ENOSPC` on `C:`):** Windows `C:` drive hit `0 MB` free during final Expo CLI verification; cleaned temporary scratch build outputs and ran local `tsc`, `eslint`, `git diff --check`, and Node checks cleanly while honestly reporting `expo-doctor` / `expo install --check` / Metro `--clear` as blocked by `ENOSPC`.
   - **Task 12B Global Photography Extension:** After freeing disk space and routing temporary caches to `E:\DevCache\temp` and `E:\DevCache\npm`, queried Wikidata SPARQL by authoritative ISO 3166-1 alpha-3 (`wdt:P298`) -> capital (`wdt:P36`) / entity (`wdt:P18`) image associations and batch-verified licenses, MIME types, and landscape ratios via Wikimedia Commons `imageinfo`, expanding coverage from `16/250` (`6.4%`) to `228/250` (`91.2%` — `16` local + `212` remote) with `0 MB` added bundle size. Upgraded `destinationMediaHelpers.ts` (4-tier hybrid resolution + `getRegionRepresentativePhoto`) and `ExploreByRegionSection.tsx` (photographic region cards across all 6 regions), updated `docs/IMAGE_CREDITS.md`, and verified `typecheck`, `lint`, `expo-doctor` (20/20), `expo install --check`, `git diff --check`, 5-region live HTTP 200 spot-checks, and all 7 Expo Web `--clear` SSR routes (`200`, `LEAKED: False`, `SSR16: True`).
   - No fabricated AI correction examples or testing evidence are included.
+
+## Task 13 — Automated Testing & Regression Protection
+
+- **Date:** 2026-12-11
+- **Tool / Assistant:** Antigravity AI coding assistant
+- **Scope of Assistance:**
+  - Verified clean branch `feat/automated-testing` and installed SDK 58-compatible `jest@~30.5.2`, `jest-expo@~58.0.16`, `@types/jest@30.0.0`, and `@testing-library/react-native@^14.1.1` via `npx expo install --dev`.
+  - Configured `jest.config.js`, `tests/setup/jest.setup.ts`, `tsconfig.json`, `.gitignore`, `eslint.config.js`, and `package.json` test scripts.
+  - Authored `11` Jest test suites (`46` tests) across `tests/unit/` and `tests/integration/`, plus `docs/TESTING.md`, and updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
+- **Actual Corrections / Adjustments During Task 13:**
+  - **Jest mock hoisting rule in `jest.setup.ts`:** Initial run threw `ReferenceError` because `asyncStoreMap` / `secureStoreMap` were referenced inside `jest.mock()` factories; renamed them with the Jest-permitted `mock` prefix (`mockAsyncStoreMap`, `mockSecureStoreMap`, `mockReact`).
+  - **React Native Testing Library v14 async API (`^14.1.1`):** Initial UI and hook tests called `render` / `renderHook` synchronously; updated to `await render(...)`, `await renderHook(...)`, `await fireEvent...`, and `jest.advanceTimersByTime(0)` for `useDebouncedValue`'s `0ms` clear timer.
+  - **TypeScript 6 global Jest types (`tsconfig.json`):** Added `"types": ["jest"]` to `tsconfig.json` and removed an unneeded `node:fs` import in `destinationMedia.test.ts` (verifying static `require()` resolution directly via `DESTINATION_MEDIA_REGISTRY` and `EDITORIAL_MEDIA_REGISTRY`), after which `npm run typecheck`, `npm run lint`, and `npm test` all passed with 0 errors and 0 warnings.
+  - No fabricated AI correction examples or testing evidence are included.
