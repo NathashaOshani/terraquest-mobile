@@ -2,6 +2,9 @@ import { clearSession, setAuthError, setSession } from '@/features/auth/authSlic
 import type { AuthUser } from '@/features/auth/authTypes';
 import { hydrateFavouritesFromStorage } from '@/features/favourites/favouritesPersistenceMiddleware';
 import { resetFavouritesState } from '@/features/favourites/favouritesSlice';
+import { completeOnboardingPreference } from '@/features/onboarding/onboardingSlice';
+import { hydrateRecentlyViewedFromStorage } from '@/features/recently-viewed/recentlyViewedPersistenceMiddleware';
+import { resetRecentlyViewedState } from '@/features/recently-viewed/recentlyViewedSlice';
 import { authApi } from '@/services/api/authApi';
 import {
   fetchCurrentUser,
@@ -10,6 +13,7 @@ import {
   type LoginPayload,
 } from '@/services/api/authService';
 import { buildFavouritesScope } from '@/services/storage/favouritesPersistence';
+import { buildRecentlyViewedScope } from '@/services/storage/recentlyViewedPersistence';
 import { tokenStorage } from '@/services/storage/tokenStorage';
 import type { TokenStorageAdapter } from '@/services/storage/types';
 import type { AppDispatch } from '@/store/store';
@@ -91,10 +95,15 @@ export async function loginSession(
     return { ok: false, message };
   }
 
-  // Reset in-memory favourites first so no previous user's items can bleed across accounts.
+  // Reset in-memory user collections first so no previous user's items can bleed across accounts.
   dispatch(resetFavouritesState());
+  dispatch(resetRecentlyViewedState());
   dispatch(setSession(loginResult.data.user));
+  void completeOnboardingPreference(dispatch);
   void dispatch(hydrateFavouritesFromStorage(buildFavouritesScope(loginResult.data.user.id)));
+  void dispatch(
+    hydrateRecentlyViewedFromStorage(buildRecentlyViewedScope(loginResult.data.user.id)),
+  );
 
   return { ok: true, user: loginResult.data.user };
 }
@@ -135,8 +144,10 @@ export async function bootstrapSession(
 
   if (meResult.ok) {
     dispatch(resetFavouritesState());
+    dispatch(resetRecentlyViewedState());
     dispatch(setSession(meResult.data));
     void dispatch(hydrateFavouritesFromStorage(buildFavouritesScope(meResult.data.id)));
+    void dispatch(hydrateRecentlyViewedFromStorage(buildRecentlyViewedScope(meResult.data.id)));
     return { outcome: 'authenticated', user: meResult.data };
   }
 
@@ -173,8 +184,12 @@ export async function bootstrapSession(
 
       if (verifiedMe.ok) {
         dispatch(resetFavouritesState());
+        dispatch(resetRecentlyViewedState());
         dispatch(setSession(verifiedMe.data));
         void dispatch(hydrateFavouritesFromStorage(buildFavouritesScope(verifiedMe.data.id)));
+        void dispatch(
+          hydrateRecentlyViewedFromStorage(buildRecentlyViewedScope(verifiedMe.data.id)),
+        );
         return { outcome: 'authenticated', user: verifiedMe.data };
       }
 
@@ -224,6 +239,7 @@ export async function logoutSession(
 
   dispatch(clearSession());
   dispatch(resetFavouritesState());
+  dispatch(resetRecentlyViewedState());
   dispatch(authApi.util.resetApiState());
 
   if (!clearResult.ok) {

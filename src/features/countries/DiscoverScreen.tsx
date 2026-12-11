@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { AppButton } from '@/components/ui/AppButton';
@@ -21,9 +21,23 @@ import {
   type CountryGridItem,
 } from '@/features/countries/countryFormatters';
 import { buildCountryDetailsHref } from '@/features/countries/countryRouteParams';
+import { DestinationOfTheDayCard } from '@/features/countries/DestinationOfTheDayCard';
+import {
+  buildRegionExploreItems,
+  selectDestinationOfTheDay,
+  selectSurpriseCountry,
+} from '@/features/countries/discoverHelpers';
+import { ExploreByRegionSection } from '@/features/countries/ExploreByRegionSection';
 import { FavouriteButton } from '@/features/favourites/FavouriteButton';
 import { selectFavouriteCount } from '@/features/favourites/favouritesSlice';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
+import { resolveRecentlyViewedCountries } from '@/features/recently-viewed/recentlyViewedHelpers';
+import { RecentlyViewedSection } from '@/features/recently-viewed/RecentlyViewedSection';
+import {
+  clearRecentlyViewed,
+  selectRecentlyViewedIds,
+  selectRecentlyViewedStorageError,
+} from '@/features/recently-viewed/recentlyViewedSlice';
 import { RecentSearches } from '@/features/search/RecentSearches';
 import { SearchBar } from '@/features/search/SearchBar';
 import { SearchFilters } from '@/features/search/SearchFilterBar';
@@ -40,9 +54,12 @@ export function DiscoverScreen() {
   const theme = useAppTheme();
   const user = useAppSelector(selectAuthUser);
   const savedCount = useAppSelector(selectFavouriteCount);
+  const recentlyViewedIds = useAppSelector(selectRecentlyViewedIds);
+  const recentlyViewedStorageError = useAppSelector(selectRecentlyViewedStorageError);
   const { isSmallMobile, isTablet, isDesktop } = useResponsiveLayout();
   const isWide = isTablet || isDesktop;
 
+  const lastSurpriseCodeRef = useRef<CountryCode | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutWarning, setLogoutWarning] = useState<string | null>(null);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -90,6 +107,20 @@ export function DiscoverScreen() {
   const regionCount = useMemo(() => getDistinctRegionCount(allCountries), [allCountries]);
   const isNoSearchMatches = hasCachedCountries && countriesResult.length === 0;
 
+  const destinationOfTheDay = useMemo(
+    () => selectDestinationOfTheDay(allCountries),
+    [allCountries],
+  );
+  const regionExploreItems = useMemo(
+    () => buildRegionExploreItems(allCountries),
+    [allCountries],
+  );
+  const recentlyViewedCountries = useMemo(
+    () => resolveRecentlyViewedCountries(recentlyViewedIds, allCountries),
+    [recentlyViewedIds, allCountries],
+  );
+
+  const firstName = user?.firstName?.trim() || user?.username || 'Explorer';
   const displayName = user
     ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username
     : 'Explorer';
@@ -120,6 +151,23 @@ export function DiscoverScreen() {
     },
     [router],
   );
+
+  const handleOpenProfile = useCallback(() => {
+    router.push('/(app)/profile');
+  }, [router]);
+
+  const handleSurpriseMe = useCallback(() => {
+    const picked = selectSurpriseCountry(allCountries, lastSurpriseCodeRef.current);
+    if (!picked) {
+      return;
+    }
+    lastSurpriseCodeRef.current = picked.code;
+    handleOpenCountry(picked.code);
+  }, [allCountries, handleOpenCountry]);
+
+  const handleClearRecentlyViewed = useCallback(() => {
+    dispatch(clearRecentlyViewed());
+  }, [dispatch]);
 
   const handleSelectSuggestion = useCallback(
     (code: CountryCode, countryName: string) => {
@@ -200,10 +248,22 @@ export function DiscoverScreen() {
 
     return (
       <View style={[styles.headerStack, { gap: theme.spacing.md, marginBottom: theme.spacing.md }]}>
-        {/* A. Application Header */}
+        {/* A. Application Header with Personalized Greeting & Profile Entry */}
         <AppCard padding="md" elevation="sm">
           <View style={[styles.userHeaderRow, { gap: theme.spacing.sm }]}>
-            <View style={[styles.brandCluster, { gap: theme.spacing.sm }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Open profile for ${displayName}`}
+              onPress={handleOpenProfile}
+              style={({ pressed }) => [
+                styles.brandCluster,
+                styles.profileEntryButton,
+                {
+                  gap: theme.spacing.sm,
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
+            >
               <View
                 style={[
                   styles.brandBadge,
@@ -235,21 +295,30 @@ export function DiscoverScreen() {
                     </AppText>
                   </View>
                   <AppText variant="h3" numberOfLines={1} style={styles.flexShrink}>
-                    {displayName}
+                    Welcome back, {firstName}
                   </AppText>
                 </View>
               </View>
-            </View>
+            </Pressable>
 
-            <AppButton
-              label={isLoggingOut ? 'Signing out...' : 'Sign out'}
-              variant="ghost"
-              leadingIcon="log-out"
-              loading={isLoggingOut}
-              disabled={isLoggingOut}
-              accessibilityLabel="Sign out of TerraQuest"
-              onPress={() => void handleLogout()}
-            />
+            <View style={[styles.headerActionsRow, { gap: theme.spacing.xs }]}>
+              <AppButton
+                label="Profile"
+                variant="secondary"
+                leadingIcon="user"
+                accessibilityLabel="Open account profile"
+                onPress={handleOpenProfile}
+              />
+              <AppButton
+                label={isLoggingOut ? 'Signing out...' : 'Sign out'}
+                variant="ghost"
+                leadingIcon="log-out"
+                loading={isLoggingOut}
+                disabled={isLoggingOut}
+                accessibilityLabel="Sign out of TerraQuest"
+                onPress={() => void handleLogout()}
+              />
+            </View>
           </View>
         </AppCard>
 
@@ -373,6 +442,33 @@ export function DiscoverScreen() {
           </View>
         </AppCard>
 
+        {/* D. Curated Discovery Sections (hidden when active search/filters are applied; placed below SearchBar to avoid layout shift) */}
+        {!hasActiveFilters && hasCachedCountries && destinationOfTheDay ? (
+          <DestinationOfTheDayCard
+            country={destinationOfTheDay}
+            onOpenDetails={handleOpenCountry}
+            onSurpriseMe={handleSurpriseMe}
+            surpriseDisabled={allCountries.length === 0 || isInitialLoading}
+          />
+        ) : null}
+
+        {!hasActiveFilters && hasCachedCountries && regionExploreItems.length > 0 ? (
+          <ExploreByRegionSection
+            items={regionExploreItems}
+            selectedRegion={region}
+            onSelectRegion={setRegion}
+          />
+        ) : null}
+
+        {!hasActiveFilters && hasCachedCountries ? (
+          <RecentlyViewedSection
+            countries={recentlyViewedCountries}
+            onSelectCountry={handleOpenCountry}
+            onClearHistory={handleClearRecentlyViewed}
+            storageError={recentlyViewedStorageError}
+          />
+        ) : null}
+
         {/* Non-blocking background refresh error banner */}
         {errorInfo ? (
           <AppCard
@@ -441,13 +537,19 @@ export function DiscoverScreen() {
     clearRecentSearches,
     clearSearch,
     countriesResult.length,
+    destinationOfTheDay,
     displayName,
     error,
+    firstName,
+    handleClearRecentlyViewed,
     handleLogout,
+    handleOpenCountry,
+    handleOpenProfile,
     handleRefresh,
     handleSelectRecentSearch,
     handleSelectSuggestion,
     handleSubmitSearch,
+    handleSurpriseMe,
     hasActiveFilters,
     hasActiveQuery,
     hasCachedCountries,
@@ -464,8 +566,11 @@ export function DiscoverScreen() {
     isWide,
     logoutWarning,
     recentSearches,
+    recentlyViewedCountries,
+    recentlyViewedStorageError,
     region,
     regionCount,
+    regionExploreItems,
     resetAllFilters,
     savedCount,
     savedOnly,
@@ -605,6 +710,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
     minWidth: 160,
+  },
+  profileEntryButton: {
+    minHeight: 48,
+  },
+  headerActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
   },
   brandBadge: {
     width: 40,

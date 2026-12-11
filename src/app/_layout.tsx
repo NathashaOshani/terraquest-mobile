@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -10,18 +11,32 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { selectIsAuthenticated } from '@/features/auth/authSlice';
 import { useAuthSessionBootstrap } from '@/features/auth/useAuthSessionBootstrap';
-import { useAppSelector } from '@/store/hooks';
+import {
+  hydrateOnboardingPreference,
+  selectHasCompletedOnboarding,
+  selectIsOnboardingHydrated,
+} from '@/features/onboarding/onboardingSlice';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { StoreProvider } from '@/store/StoreProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 function RootNavigator() {
+  const dispatch = useAppDispatch();
   const { isInitialized, bootstrapError, retryBootstrap, continueToSignIn } =
     useAuthSessionBootstrap();
 
   const theme = useAppTheme();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const isOnboardingHydrated = useAppSelector(selectIsOnboardingHydrated);
+  const hasCompletedOnboarding = useAppSelector(selectHasCompletedOnboarding);
 
-  if (!isInitialized) {
+  useEffect(() => {
+    if (!isOnboardingHydrated) {
+      void hydrateOnboardingPreference(dispatch);
+    }
+  }, [dispatch, isOnboardingHydrated]);
+
+  if (!isInitialized || !isOnboardingHydrated) {
     return (
       <ScreenContainer contentStyle={styles.loadingContainer}>
         <View style={styles.loadingInner}>
@@ -50,6 +65,8 @@ function RootNavigator() {
     );
   }
 
+  const unauthenticatedEntry = hasCompletedOnboarding ? '/(auth)/login' : '/(auth)/welcome';
+
   return (
     <>
       <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
@@ -57,7 +74,7 @@ function RootNavigator() {
         <Stack.Protected guard={!isAuthenticated} redirectTo="/(app)/(tabs)">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
-        <Stack.Protected guard={isAuthenticated} redirectTo="/(auth)/login">
+        <Stack.Protected guard={isAuthenticated} redirectTo={unauthenticatedEntry}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
         <Stack.Screen name="+not-found" />

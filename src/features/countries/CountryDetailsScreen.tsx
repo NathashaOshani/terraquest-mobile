@@ -1,6 +1,6 @@
 import { skipToken } from '@reduxjs/toolkit/query';
 import { Stack, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
@@ -33,9 +33,10 @@ import { shareCountrySummary } from '@/features/countries/shareCountry';
 import { FavouriteButton } from '@/features/favourites/FavouriteButton';
 import { selectFavouritesStorageError } from '@/features/favourites/favouritesSlice';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
+import { recordRecentlyViewed } from '@/features/recently-viewed/recentlyViewedSlice';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { normalizeApiError } from '@/services/api/apiConfig';
-import { useAppSelector } from '@/store/hooks';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 export interface CountryDetailsScreenProps {
@@ -152,6 +153,7 @@ export function CountryDetailsScreen({ rawId }: CountryDetailsScreenProps) {
   const { isSmallMobile, isTablet, isDesktop } = useResponsiveLayout();
   const isWide = isTablet || isDesktop;
 
+  const dispatch = useAppDispatch();
   const parsed = useMemo(() => parseCountryIdParam(rawId), [rawId]);
   const requestedCode = parsed.valid ? parsed.code : null;
   const favouritesStorageError = useAppSelector(selectFavouritesStorageError);
@@ -176,6 +178,13 @@ export function CountryDetailsScreen({ rawId }: CountryDetailsScreenProps) {
 
   // Prevent stale data from a previous route from flashing under a different country code.
   const country = data && requestedCode && data.code === requestedCode ? data : null;
+  const loadedCountryCode = country?.code ?? null;
+
+  useEffect(() => {
+    if (loadedCountryCode) {
+      dispatch(recordRecentlyViewed(loadedCountryCode));
+    }
+  }, [dispatch, loadedCountryCode]);
   const isInitialLoading = Boolean(requestedCode) && (isLoading || (isFetching && !country));
   const isBackgroundRefreshing = Boolean(country) && isFetching;
   const isInitialError = Boolean(requestedCode) && isError && !country;

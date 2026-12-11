@@ -24,7 +24,28 @@ TerraQuest is a cross-platform country discovery and travel wishlist mobile appl
 - **Task 07 (Premium Country Discovery Home Screen):** Complete and verified.
 - **Task 08 (Premium Country Details Experience):** Complete and verified.
 - **Task 09 (Advanced Favourites & Personal Collection):** Complete and verified.
-- **Task 10 (Advanced Smart Search & Filters — Mandatory Twist):** Complete. Dedicated client-side Smart Search engine (`src/features/search/`) integrated directly into `DiscoverScreen` with Unicode/diacritic/punctuation normalization, multi-field search (common name, official name when available, capitals, ISO alpha-3 code, region), 8-tier deterministic relevance ranking, bounded Damerau-Levenshtein typo tolerance, 300ms debouncing with instant clear, top-5 quick suggestions, user-scoped AsyncStorage recent searches (max 8, deduped), dynamic region chips, `Saved only` favourites filter, 5 sort modes, and zero per-keystroke API calls.
+- **Task 10 (Advanced Smart Search & Filters — Mandatory Twist):** Complete and verified (including scroll-position preservation UX fix).
+- **Task 11 (Premium App Experience & Personalization):** Complete. Added branded Welcome Screen, 3-step first-time Onboarding with versioned AsyncStorage persistence, enhanced Discover Home (personalized greeting, Destination of the Day, Explore by Region tiles, Surprise Me, Recently Viewed strip), user-scoped Recently Viewed persistence, and a protected Profile Screen with collection stats and real account actions.
+
+## Welcome, Onboarding & Personalization Architecture (Task 11)
+
+- **Welcome & First-Time Onboarding (`src/features/onboarding/`):**
+  - `WelcomeScreen.tsx` (`/(auth)/welcome`) introduces TerraQuest with `Get started` (opens onboarding) and `Sign in` (marks onboarding complete and opens Login).
+  - `OnboardingScreen.tsx` (`/(auth)/onboarding`) presents 3 concise steps (*"Discover the world."*, *"Find your next adventure."*, *"Make it yours."*) with accessible progress indicators, `Next`, `Back`, `Skip`, and Step 3 `"Get started"` / `"Create account"` actions.
+  - **Persistence (`src/services/storage/onboardingPersistence.ts`, `onboardingSlice.ts`):** Persists non-sensitive completion state under `terraquest:onboarding:v1:app` in AsyncStorage (strictly separate from auth tokens). Root bootstrap (`src/app/_layout.tsx`) hydrates both auth session and onboarding preference before mounting routes so there are no navigation flashes; restored valid native sessions take precedence over onboarding, first-time unauthenticated visitors land on Welcome, and returning/logged-out users land on Login.
+- **Visual Assets & Licensing (`src/features/onboarding/TravelEditorialArtwork.tsx`):**
+  - Uses original in-app geometric travel artwork authored specifically for TerraQuest with React Native primitives, Feather icons, and centralized brand tokens (`#103F38`, `#69C6A0`, `#D9AF70`, `#F5F7F2`). No third-party copyrighted travel photography or unverified external image URLs are used. Country flags remain live provider-supplied FlagCDN/Wikimedia assets via `CountryFlagImage`.
+- **Enhanced Discover Home (`src/features/countries/DiscoverScreen.tsx`, `discoverHelpers.ts`):**
+  - **Personalized Greeting & Profile Entry:** Displays the authenticated user's actual `firstName` and an accessible Profile entry button (`/(app)/profile`).
+  - **Destination of the Day (`DestinationOfTheDayCard.tsx`):** Deterministic daily selection via FNV-1a hash of the local `YYYY-MM-DD` date against the validated live catalog, navigating by ISO alpha-3 code only.
+  - **Explore by Region (`ExploreByRegionSection.tsx`):** Dynamic region tiles with exact live catalog counts wired directly to `useCountrySearch`'s `region` filter.
+  - **Surprise Me (`selectSurpriseCountry`):** Randomly selects a valid country while avoiding immediate repeats, disabled when no catalog is loaded.
+  - **Smart Search Preservation:** Curated discovery sections render below the Smart Search panel and hide cleanly when active search/filters are applied, preserving search input focus, scroll position, 300ms debouncing, and FlatList virtualization.
+- **Recently Viewed Destinations (`src/features/recently-viewed/`, `src/services/storage/recentlyViewedPersistence.ts`):**
+  - Records normalized ISO alpha-3 codes only after valid details load on `CountryDetailsScreen`, deduplicates with most-recently-viewed first, caps at 8, resolves metadata from existing RTK Query cache, and persists per user (`terraquest:recently-viewed:v1:<scope>`) with FIFO writes, stale-hydration guard, and in-memory reset on logout.
+- **Protected Profile Screen (`src/app/(app)/profile.tsx`, `src/features/profile/ProfileScreen.tsx`):**
+  - Protected stack screen (preserving the existing two-tab navigation) showing actual user full name, `@username`, email, validated avatar with initials fallback, live Saved and Recently Viewed counts, and real actions: *View saved destinations*, *Clear recently viewed history*, *Clear recent searches*, and *Sign out*.
+- **Deferred / Upcoming Features:** Sticky Search Bar, dedicated Search tab, collapsible search filters (deferred to a follow-up task); persistent Dark Mode (Task 12); formal Jest test suite (Task 13).
 
 ## Smart Search & Filters Architecture (Mandatory Twist)
 
