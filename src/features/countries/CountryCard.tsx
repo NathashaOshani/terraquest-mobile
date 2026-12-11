@@ -1,9 +1,9 @@
-import { Image } from 'expo-image';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppIcon } from '@/components/ui/AppIcon';
 import { AppText } from '@/components/ui/AppText';
+import { CountryFlagImage } from '@/features/countries/CountryFlagImage';
 import { formatCapitals, formatPopulation } from '@/features/countries/countryFormatters';
 import type { CountrySummary } from '@/features/countries/countryTypes';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
@@ -19,63 +19,11 @@ export interface CountryCardProps {
   style?: StyleProp<ViewStyle>;
 }
 
-interface CountryFlagImageProps {
-  candidates: readonly string[];
-  alt: string;
-  code: CountryCode;
-}
-
-/**
- * Renders the country flag using expo-image with `contentFit="contain"` so
- * original flag proportions are preserved without cropping or pixelation.
- * Automatically tries the next provider-supplied candidate (e.g., SVG -> PNG)
- * before falling back to a neutral icon + ISO code placeholder.
- * Keyed by source signature in the parent so error state resets cleanly on reuse.
- */
-function CountryFlagImage({ candidates, alt, code }: CountryFlagImageProps) {
-  const theme = useAppTheme();
-  const [candidateIndex, setCandidateIndex] = useState(0);
-  const activeUrl = candidates[candidateIndex] ?? null;
-
-  if (!activeUrl) {
-    return (
-      <View style={[styles.flagFallback, { gap: theme.spacing.xxs }]}>
-        <AppIcon name="globe" size="lg" color={theme.colors.textMuted} />
-        <AppText variant="overline" tone="muted">
-          {code}
-        </AppText>
-      </View>
-    );
-  }
-
-  return (
-    <Image
-      source={{ uri: activeUrl }}
-      accessibilityLabel={alt}
-      contentFit="contain"
-      transition={120}
-      style={styles.flagImage}
-      onError={() => setCandidateIndex((current) => current + 1)}
-    />
-  );
-}
-
 export function CountryCard({ country, onPress, actionSlot, style }: CountryCardProps) {
   const theme = useAppTheme();
 
   const capitalText = formatCapitals(country.capitals);
   const populationText = formatPopulation(country.population);
-
-  // Prefer crisp vector SVG (also fixes AFG where Wikimedia PNG returns HTTP 400
-  // while the provider-supplied SVG returns HTTP 200), falling back to PNG URL.
-  const flagCandidates: string[] = [];
-  if (country.flag.svgUrl) {
-    flagCandidates.push(country.flag.svgUrl);
-  }
-  if (country.flag.url && !flagCandidates.includes(country.flag.url)) {
-    flagCandidates.push(country.flag.url);
-  }
-  const flagSourceKey = `${country.code}:${flagCandidates.join('|')}`;
 
   return (
     <Pressable
@@ -108,12 +56,7 @@ export function CountryCard({ country, onPress, actionSlot, style }: CountryCard
           },
         ]}
       >
-        <CountryFlagImage
-          key={flagSourceKey}
-          candidates={flagCandidates}
-          alt={country.flag.alt}
-          code={country.code}
-        />
+        <CountryFlagImage flag={country.flag} code={country.code} />
       </View>
 
       {/* Card Body */}
@@ -194,15 +137,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-  },
-  flagImage: {
-    width: '100%',
-    height: '100%',
-  },
-  flagFallback: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   body: {
     flex: 1,
