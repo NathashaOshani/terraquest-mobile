@@ -6,12 +6,13 @@ export const AUTH_API_BASE_URL = 'https://dummyjson.com';
 /**
  * Public country data API base URL.
  *
- * Replaced `https://restcountries.com/v3.1` after live verification confirmed
- * v3.1 deprecation (`countries.version_deprecated`). APICountries provides
- * free, unauthenticated JSON endpoints (`/countries`, `/alpha/{code}`) with
- * `Access-Control-Allow-Origin: *` and reliable FlagCDN image URLs.
+ * Uses `https://countries.dev` directly (the canonical destination of
+ * `apicountries.com`). Calling `www.apicountries.com` caused browser CORS
+ * failures because its 301 redirect response omitted `Access-Control-Allow-Origin`.
+ * `https://countries.dev` serves `/countries` and `/alpha/{code}` directly with
+ * no redirect, `Access-Control-Allow-Origin: *`, and live FlagCDN image URLs.
  */
-export const COUNTRIES_API_BASE_URL = 'https://www.apicountries.com';
+export const COUNTRIES_API_BASE_URL = 'https://countries.dev';
 
 export const API_REQUEST_TIMEOUT_MS = 12_000;
 

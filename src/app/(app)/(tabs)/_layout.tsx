@@ -59,6 +59,10 @@ export default function TabsLayout() {
           minHeight: theme.touchTargets.min,
           justifyContent: 'center',
         },
+        tabBarIconStyle: {
+          width: 56,
+          height: 30,
+        },
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: '600',
@@ -92,8 +96,8 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   iconPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 4,
+    width: 52,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
