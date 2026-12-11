@@ -9,6 +9,8 @@ import { AppButton } from '@/components/ui/AppButton';
 import { AppCard } from '@/components/ui/AppCard';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
+import { hydrateAppearanceFromStorage } from '@/features/appearance/appearancePersistenceMiddleware';
+import { selectIsAppearanceHydrated } from '@/features/appearance/appearanceSlice';
 import { selectIsAuthenticated } from '@/features/auth/authSlice';
 import { useAuthSessionBootstrap } from '@/features/auth/useAuthSessionBootstrap';
 import {
@@ -29,6 +31,7 @@ function RootNavigator() {
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const isOnboardingHydrated = useAppSelector(selectIsOnboardingHydrated);
   const hasCompletedOnboarding = useAppSelector(selectHasCompletedOnboarding);
+  const isAppearanceHydrated = useAppSelector(selectIsAppearanceHydrated);
 
   useEffect(() => {
     if (!isOnboardingHydrated) {
@@ -36,32 +39,41 @@ function RootNavigator() {
     }
   }, [dispatch, isOnboardingHydrated]);
 
-  if (!isInitialized || !isOnboardingHydrated) {
+  useEffect(() => {
+    if (!isAppearanceHydrated) {
+      void dispatch(hydrateAppearanceFromStorage());
+    }
+  }, [dispatch, isAppearanceHydrated]);
+
+  if (!isInitialized || !isOnboardingHydrated || !isAppearanceHydrated) {
     return (
-      <ScreenContainer contentStyle={styles.loadingContainer}>
-        <View style={styles.loadingInner}>
-          {bootstrapError ? (
-            <AppCard padding="lg" elevation="sm">
-              <View style={{ gap: theme.spacing.sm }}>
-                <ErrorState
-                  title="Could not verify session"
-                  message={bootstrapError}
-                  retryLabel="Retry verification"
-                  onRetry={retryBootstrap}
-                />
-                <AppButton
-                  label="Continue to Sign in"
-                  variant="ghost"
-                  fullWidth
-                  onPress={continueToSignIn}
-                />
-              </View>
-            </AppCard>
-          ) : (
-            <LoadingState message="Preparing your TerraQuest session..." />
-          )}
-        </View>
-      </ScreenContainer>
+      <>
+        <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
+        <ScreenContainer contentStyle={styles.loadingContainer}>
+          <View style={styles.loadingInner}>
+            {bootstrapError ? (
+              <AppCard padding="lg" elevation="sm">
+                <View style={{ gap: theme.spacing.sm }}>
+                  <ErrorState
+                    title="Could not verify session"
+                    message={bootstrapError}
+                    retryLabel="Retry verification"
+                    onRetry={retryBootstrap}
+                  />
+                  <AppButton
+                    label="Continue to Sign in"
+                    variant="ghost"
+                    fullWidth
+                    onPress={continueToSignIn}
+                  />
+                </View>
+              </AppCard>
+            ) : (
+              <LoadingState message="Preparing your TerraQuest session..." />
+            )}
+          </View>
+        </ScreenContainer>
+      </>
     );
   }
 
@@ -70,7 +82,12 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.colors.background },
+        }}
+      >
         <Stack.Protected guard={!isAuthenticated} redirectTo="/(app)/(tabs)">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
@@ -83,12 +100,19 @@ function RootNavigator() {
   );
 }
 
+function RootShell() {
+  const theme = useAppTheme();
+  return (
+    <SafeAreaProvider style={{ backgroundColor: theme.colors.background }}>
+      <RootNavigator />
+    </SafeAreaProvider>
+  );
+}
+
 export default function RootLayout() {
   return (
     <StoreProvider>
-      <SafeAreaProvider>
-        <RootNavigator />
-      </SafeAreaProvider>
+      <RootShell />
     </StoreProvider>
   );
 }

@@ -59,7 +59,9 @@ export function ExploreByRegionSection({
                   styles.iconBadge,
                   {
                     backgroundColor: isSelected
-                      ? 'rgba(255, 255, 255, 0.16)'
+                      ? theme.mode === 'dark'
+                        ? 'rgba(11, 35, 31, 0.16)'
+                        : 'rgba(255, 255, 255, 0.16)'
                       : theme.colors.primarySoft,
                     borderRadius: theme.radius.md,
                   },
@@ -68,7 +70,13 @@ export function ExploreByRegionSection({
                 <AppIcon
                   name={item.icon}
                   size="sm"
-                  color={isSelected ? theme.brand.accent : theme.colors.accentText}
+                  color={
+                    isSelected
+                      ? theme.mode === 'dark'
+                        ? theme.colors.onPrimary
+                        : theme.brand.accent
+                      : theme.colors.accentText
+                  }
                 />
               </View>
               <View style={styles.tileText}>
@@ -81,7 +89,14 @@ export function ExploreByRegionSection({
                 </AppText>
                 <AppText
                   variant="caption"
-                  style={isSelected ? { color: '#D3ECE2' } : undefined}
+                  style={
+                    isSelected
+                      ? {
+                          color: theme.colors.onPrimary,
+                          opacity: theme.mode === 'dark' ? 0.85 : 0.88,
+                        }
+                      : undefined
+                  }
                   tone={isSelected ? undefined : 'secondary'}
                   numberOfLines={1}
                 >

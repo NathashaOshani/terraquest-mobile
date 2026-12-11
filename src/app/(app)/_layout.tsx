@@ -21,6 +21,9 @@ export default function AppLayout() {
           fontWeight: '600',
         },
         headerShadowVisible: false,
+        contentStyle: {
+          backgroundColor: theme.colors.background,
+        },
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

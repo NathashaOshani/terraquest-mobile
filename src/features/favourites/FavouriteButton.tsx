@@ -52,6 +52,8 @@ export function FavouriteButton({
     dispatch(toggleFavourite(countryCode));
   };
 
+  const savedIconColor = theme.mode === 'dark' ? theme.colors.onPrimary : theme.brand.accent;
+
   if (variant === 'icon') {
     return (
       <Pressable
@@ -91,7 +93,7 @@ export function FavouriteButton({
             isDisabled
               ? theme.colors.disabledText
               : isSaved
-                ? theme.brand.accent
+                ? savedIconColor
                 : theme.colors.textSecondary
           }
         />
@@ -142,7 +144,7 @@ export function FavouriteButton({
         <AppIcon
           name="heart"
           size="sm"
-          color={isDisabled ? theme.colors.disabledText : isSaved ? theme.brand.accent : contentColor}
+          color={isDisabled ? theme.colors.disabledText : isSaved ? savedIconColor : contentColor}
         />
         <AppText variant="label" style={{ color: contentColor }} numberOfLines={1}>
           {label}

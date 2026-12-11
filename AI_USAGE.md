@@ -167,3 +167,20 @@ This document records the actual AI assistance used during the development of **
   - **Native `DestinationOfTheDayCard` & `RecentlyViewedSection` Flag Container Fix:** Physical Android testing revealed a large blank area below the header in `DestinationOfTheDayCard` (`Europe · JEY`). Root cause: `CountryFlagImage` renders `<Image style={{ width: '100%', height: '100%' }} />` and relies on its parent container having explicit height/`aspectRatio` (as in `CountryCard.flagFrame`), but both `DestinationOfTheDayCard.tsx` and `RecentlyViewedSection.tsx` rendered `CountryFlagImage` without a height-bounded wrapper, causing unconstrained Yoga layout expansion on Android. Fixed both components with explicit bounded `flagFrame` containers (`height: 156` mobile / `236×148` wide in `DestinationOfTheDayCard`, `height: 84` in `RecentlyViewedSection`) without modifying shared `CountryFlagImage.tsx`.
   - **Expo Web Gateway Timeout Investigation:** Verified all routes (`/`, `/welcome`, `/onboarding`, `/login`, `/register`, `/profile`) directly on `http://localhost:8087` (HTTP `200`, `762–929 ms` warm, zero SSR errors or `AbortController.abort()`), confirming the `Gateway Timeout` came from the public Expo tunnel proxy rather than application SSR code.
   - No fabricated AI correction examples or testing evidence are included.
+
+## Task 12 — Persistent Dark Mode & Appearance Settings
+
+- **Date:** 2026-12-11
+- **Tool / Assistant:** Antigravity AI coding assistant
+- **Scope of Assistance:**
+  - Verified clean branch `feat/dark-mode` and audited existing tokens, theme hook, layouts, and hardcoded colors across `src/`.
+  - Refined `darkColors` in `src/theme/tokens.ts`, implemented `appearanceTypes.ts`, `appearancePersistence.ts` (`terraquest:appearance:v1:app`), `appearanceSlice.ts`, `appearancePersistenceMiddleware.ts` (FIFO write queue + monotonic revision stale-hydration guard), and registered them in `src/store/store.ts`.
+  - Upgraded `src/theme/useAppTheme.ts` with `useSyncExternalStore` SSR hydration safety + Redux preference + `useColorScheme()` System mode resolution.
+  - Wired appearance hydration and themed Stack/SafeArea/StatusBar configuration into `src/app/_layout.tsx`, `src/app/(auth)/_layout.tsx`, and `src/app/(app)/_layout.tsx`.
+  - Built accessible `AppearanceSettingsCard.tsx` and integrated it into `ProfileScreen.tsx`.
+  - Executed `npm run typecheck`, `npm run lint`, `npx expo-doctor`, `npx expo install --check`, `git diff --check`, executable Redux/persistence verification (`verify-task12.cjs`), and direct localhost Expo Web SSR probes (`port 8088`).
+  - Updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
+- **Actual Corrections / Adjustments During Task 12:**
+  - **Pre-implementation dark-mode contrast audit catches:** Found that `FavouriteButton.tsx` rendered `theme.brand.accent` (`#69C6A0`) on `theme.colors.primary` (`#69C6A0` in Dark Mode) and `ExploreByRegionSection.tsx` used hardcoded `#D3ECE2` / `theme.brand.accent` on selected tiles, which would produce invisible mint-on-mint icons/labels in Dark Mode. Fixed both to use `theme.colors.onPrimary` (`#0B231F`) in Dark Mode.
+  - **Expo SDK 58 root layout type/dependency catches:** `npm run typecheck` and `npm run lint` flagged importing `@react-navigation/native` (not a direct dependency in `package.json`) and passing `backgroundColor` to `expo-status-bar` `StatusBar` in SDK 58. Removed the unneeded `@react-navigation/native` import and `StatusBar` `backgroundColor` prop, theming all Stack/SafeArea containers directly via `useAppTheme()`, after which `typecheck` and `lint` passed with 0 errors and 0 warnings.
+  - No fabricated AI correction examples or testing evidence are included.

@@ -68,21 +68,21 @@ export const lightColors: SemanticColors = {
 };
 
 export const darkColors: SemanticColors = {
-  background: '#0B1715',
-  surface: '#122320',
-  surfaceSubtle: '#192F2B',
-  textPrimary: '#F2F6F4',
-  textSecondary: '#B8CCC7',
-  textMuted: '#8CA49E',
+  background: '#101B19',
+  surface: '#182A26',
+  surfaceSubtle: '#203630',
+  textPrimary: '#EFF8F2',
+  textSecondary: '#ABC4B8',
+  textMuted: '#89A499',
   primary: brandPalette.accent,
   primaryPressed: '#55B38D',
-  primarySoft: '#183831',
+  primarySoft: '#1D3A33',
   onPrimary: '#0B231F',
   accent: brandPalette.accent,
   accentText: brandPalette.accent,
   secondaryAccent: brandPalette.secondaryAccent,
-  border: '#233C37',
-  borderStrong: '#31514B',
+  border: '#27423B',
+  borderStrong: '#385B52',
   borderFocus: brandPalette.accent,
   success: '#5FD1A1',
   successSurface: '#143328',
@@ -90,9 +90,9 @@ export const darkColors: SemanticColors = {
   warningSurface: '#332714',
   error: '#F97066',
   errorSurface: '#381817',
-  disabledBackground: '#1B2C29',
-  disabledBorder: '#263B37',
-  disabledText: '#6B807B',
+  disabledBackground: '#1C2E2A',
+  disabledBorder: '#2A413B',
+  disabledText: '#6F8880',
 };
 
 export const spacing = {

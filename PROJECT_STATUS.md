@@ -1,8 +1,8 @@
 # TerraQuest — Project Status
 
 **Last Updated:** 2026-12-11
-**Current Phase:** Task 11 — Premium App Experience & Personalization (Complete; awaiting manual smartphone & desktop browser verification and Git commit)
-**Current Branch:** `feat/premium-experience`
+**Current Phase:** Task 12 — Persistent Dark Mode & Appearance Settings (Complete; awaiting manual desktop localhost & physical smartphone Expo Go verification and Git commit)
+**Current Branch:** `feat/dark-mode`
 
 ## Completed Tasks
 
@@ -15,21 +15,22 @@
 - **Task 07 — Premium Country Discovery Home Screen (Verified & Closed)**
 - **Task 08 — Premium Country Details Experience (Verified & Closed)**
 - **Task 09 — Advanced Favourites & Personal Collection (Verified & Closed)**
-- **Task 10 — Advanced Smart Search & Filters (Verified & Closed, including scroll-position UX fix)**
-- **Task 11 — Premium App Experience & Personalization (Complete)**
-  - Added versioned onboarding preference persistence (`src/services/storage/onboardingPersistence.ts`, `terraquest:onboarding:v1:app`) and `src/features/onboarding/onboardingSlice.ts`.
-  - Built original geometric travel editorial artwork (`TravelEditorialArtwork.tsx`), branded `WelcomeScreen.tsx` (`/(auth)/welcome`), and 3-step `OnboardingScreen.tsx` (`/(auth)/onboarding`) with `Next`, `Back`, `Skip`, progress indicator, and final `Get started` / `Create account` actions.
-  - Updated `src/app/_layout.tsx` and `src/features/auth/authSessionManager.ts` so auth bootstrap + onboarding hydration run cleanly before mounting routes (zero navigation flashes; valid restored native sessions take precedence over onboarding; returning and logged-out users land on Login).
-  - Implemented user-scoped Recently Viewed destinations (`recentlyViewedPersistence.ts`, `recentlyViewedSlice.ts`, `recentlyViewedPersistenceMiddleware.ts`, `recentlyViewedHelpers.ts`, `RecentlyViewedSection.tsx`), recording normalized ISO alpha-3 codes on `CountryDetailsScreen` only after valid details load, capped at 8, with FIFO write queue, stale-hydration guard, and logout reset.
-  - Enhanced `DiscoverScreen.tsx` with personalized greeting (`firstName`) + Profile entry point, deterministic `DestinationOfTheDayCard.tsx` (bounded `flagFrame` height `156px` mobile / `148px` wide), dynamic `ExploreByRegionSection.tsx` wired to existing `useCountrySearch` region filter, `Surprise me` action avoiding immediate repeats, and `RecentlyViewedSection.tsx` (bounded `flagFrame` height `84px`; placed below Smart Search and hidden when active search/filters are applied to preserve search focus and scroll position).
-  - Implemented protected `ProfileScreen.tsx` (`src/app/(app)/profile.tsx`) preserving the two-tab navigation, displaying actual user info, live Saved & Recently Viewed statistics, and real account actions (*View saved destinations*, *Clear recently viewed history*, *Clear recent searches* with live Discover sync, and *Sign out*).
+- **Task 10 — Advanced Smart Search & Filters (Verified & Closed)**
+- **Task 11 — Premium App Experience & Personalization (Verified & Closed)**
+- **Task 12 — Persistent Dark Mode & Appearance Settings (Complete — Bonus Feature)**
+  - Refined layered dark semantic palette in `src/theme/tokens.ts` (`#101B19` background, `#182A26` surface, `#203630` surfaceSubtle, `#EFF8F2` textPrimary, `#ABC4B8` textSecondary, `#69C6A0` primary, `#0B231F` onPrimary).
+  - Created `src/theme/appearanceTypes.ts` (`AppearancePreference`, `ResolvedAppearance`, `resolveAppearance`) and versioned device-level storage `src/services/storage/appearancePersistence.ts` (`terraquest:appearance:v1:app`) with runtime validation and safe fallback to `'system'`.
+  - Created `src/features/appearance/appearanceSlice.ts` and `appearancePersistenceMiddleware.ts` (FIFO write queue for rapid switching, monotonic revision stale-hydration guard, explicit `storageError` reporting, preserved across logout) and registered them in `src/store/store.ts`.
+  - Upgraded `src/theme/useAppTheme.ts` with `useSyncExternalStore` SSR hydration safety + Redux preference + `useColorScheme()` System mode resolution.
+  - Updated `src/app/_layout.tsx`, `src/app/(auth)/_layout.tsx`, and `src/app/(app)/_layout.tsx` to hydrate appearance alongside auth/onboarding, theme Stack/SafeArea backgrounds and `StatusBar` style, and keep existing bottom-tab styling intact.
+  - Fixed Dark Mode selected-state contrast in `FavouriteButton.tsx` and `ExploreByRegionSection.tsx` (avoiding mint-on-mint icons/labels).
+  - Created accessible `AppearanceSettingsCard.tsx` (`Light`, `Dark`, `System` radio controls, `>=48dp` touch targets) and integrated it into `ProfileScreen.tsx`.
   - Added zero new dependencies.
 
 ## Pending & Deferred Tasks
 
-- **Manual Desktop Browser & Physical Smartphone (Expo Go) Verification (Task 11):** Verify first-time Welcome -> Onboarding -> Login/Register, Skip onboarding, returning visitor -> Login, post-logout -> Login, personalized Discover header, Destination of the Day, Explore by Region, Surprise Me, Recently Viewed persistence/clear, Profile screen & actions, existing Smart Search + scroll preservation, and responsive layouts (`320px`, `375px`, `390px`, `768px`, `1280px`) on Web and Expo Go.
-- **Deferred Search UX Enhancements (Follow-Up Task):** Sticky Search Bar, dedicated Search tab, collapsible advanced filters, and four-tab navigation remain intentionally deferred per scope restrictions.
-- **Task 12:** Persistent Dark Mode.
+- **Manual Desktop Web (`http://localhost:8082`) & Physical Smartphone (`--go --tunnel --port 8081`) Verification (Task 12):** Verify Light, Dark, and System mode switching across Profile, Discover, Country Details, Favourites, Login, Welcome, and Onboarding; verify System mode tracks OS appearance changes; verify preference persists across app restart and logout; and verify responsive layouts (`320px`, `375px`, `390px`, `768px`, `1280px`) in both modes.
+- **Deferred Premium Visual & Navigation Enhancements:** Real-world travel photography, photographic destination galleries, Sticky Search Bar, dedicated Search tab, collapsible advanced filters, and four-tab navigation.
 - **Task 13:** Formal Jest unit test suite.
 - **Task 14:** Full physical mobile device end-to-end testing sign-off.
 
@@ -40,15 +41,16 @@
 | TypeScript (`npm run typecheck`) | Static check | **PASS** | `TSC_EXIT: 0` (0 errors) |
 | ESLint (`npm run lint`) | Static check | **PASS** | `LINT_EXIT: 0` (0 errors, 0 warnings) |
 | Expo Doctor (`npx expo-doctor`) | Expo check | **PASS** | `20/20 checks passed` |
-| Dependency Compatibility (`npx expo install --check`) | Expo check | **PASS** | Dependencies are up to date |
+| Dependency Compatibility (`npx expo install --check`) | Expo check | **PASS** | `Dependencies are up to date` |
 | Git Diff Check (`git diff --check`) | Git hygiene | **PASS** | `DIFF_CHECK_EXIT: 0` |
-| Deterministic Destination of the Day, Surprise Me Boundaries, Explore by Region Dynamic Counts, Onboarding Persistence/Errors, Recently Viewed Dedupe/Cap-8/Resolution/Account Isolation/Errors | Executable Node against live `https://countries.dev` (250 records) + mocked AsyncStorage | **PASS** | `8/8` assertions passed (`VERIFY_T11_EXIT: 0`) |
-| Expo Web Direct Localhost Verification (`port 8087`) | Expo Web server + HTTP latency probe | **PASS** | `/`, `/welcome`, `/onboarding`, `/login`, `/register`, `/profile` all returned HTTP `200` (`762–929 ms` warm, `2718 ms` cold) with zero SSR errors or `AbortController.abort()` — confirming public tunnel `Gateway Timeout` is a tunnel-proxy connectivity issue, not an app SSR error |
-| Interactive Desktop Browser & Physical Smartphone (Expo Go) E2E Verification | Manual testing | **PENDING** | Pending manual user verification on desktop Web and Expo Go |
+| Scratch `.js` Cleanliness (`src/`) | Hygiene | **PASS** | `0` accidental `.js` files in `src/` |
+| Missing/Valid/Invalid Preference, System Resolution, Rapid Switching FIFO Order, Simulated Restart, Stale Hydration Guard, Read/Write Failures, Collection Preservation & Logout Retention | Executable Node (`verify-task12.cjs`) | **PASS** | `7/7` assertion suites passed (`VERIFY_T12_EXIT: 0`) |
+| Expo Web Bundling & SSR Protection (`localhost:8088`) | Expo Web server + HTTP probe | **PASS** | `ROOT: 200`, `LOGIN: 200`, `PROFILE: 200`, `LEAKED_PROFILE: False`, `SSR16: True` |
+| Interactive Desktop Browser (`localhost:8082`) & Physical Smartphone (Expo Go) Verification | Manual testing | **PENDING** | Pending manual user verification |
 | Formal Jest Unit Test Suite | Automated tests | **PENDING** | Scheduled for Task 13 |
 
 ## Known Limitations
 
-- **Web Reload Requires Re-Login:** Under the memory-only web token model, reloading the browser requires signing in again, after which user-scoped favourites, recently viewed destinations, and recent searches restore automatically from AsyncStorage while the onboarding completion preference keeps returning web visitors on Login.
-- **Manual Browser & Expo Go E2E Verification Pending:** Interactive testing on desktop `localhost` Web and physical smartphone via Expo Go (including re-verifying the fixed `DestinationOfTheDayCard` and `RecentlyViewedSection` flag containers on Android) remains pending manual user verification.
-- **Public Tunnel Web Limitation:** Opening the public Expo `--tunnel` URL in a desktop browser can trigger upstream `Gateway Timeout` / `AbortController.abort()` from `expo-server`; use `http://localhost:8081` (`npm run web`) for desktop Web testing and `--tunnel` only for Expo Go when LAN is blocked.
+- **Expo Go Android System Navigation Bar:** Fine-grained Android system navigation bar button-tint customization requires native build tooling outside Expo Go; TerraQuest avoids introducing a custom development build solely for Task 12.
+- **Web Reload Session Model:** Under memory-only web tokens, reloading requires signing in again, while the chosen appearance preference persists in AsyncStorage across reloads and logouts.
+- **Manual Browser & Expo Go E2E Verification Pending:** Interactive testing on `localhost:8082` and physical smartphone via Expo Go remains pending manual user verification.
