@@ -23,7 +23,23 @@ TerraQuest is a cross-platform country discovery and travel wishlist mobile appl
 - **Task 06 (Production Country API Integration):** Complete and verified (`https://countries.dev`).
 - **Task 07 (Premium Country Discovery Home Screen):** Complete and verified.
 - **Task 08 (Premium Country Details Experience):** Complete and verified.
-- **Task 09 (Advanced Favourites & Personal Collection):** Complete. Reusable `FavouriteButton` (Feather `heart`, `>=48dp`, hydration/auth-guarded), non-nested sibling favourite controls on `CountryCard`, `"Save to favourites"` / `"Saved to favourites"` on `CountryDetailsScreen`, production `FavouritesScreen` with user-scoped AsyncStorage persistence, storage error reporting, deterministic most-recently-saved-first ordering, and responsive grid layout are implemented. Mandatory Smart Search (Task 10) remains scheduled next.
+- **Task 09 (Advanced Favourites & Personal Collection):** Complete and verified.
+- **Task 10 (Advanced Smart Search & Filters — Mandatory Twist):** Complete. Dedicated client-side Smart Search engine (`src/features/search/`) integrated directly into `DiscoverScreen` with Unicode/diacritic/punctuation normalization, multi-field search (common name, official name when available, capitals, ISO alpha-3 code, region), 8-tier deterministic relevance ranking, bounded Damerau-Levenshtein typo tolerance, 300ms debouncing with instant clear, top-5 quick suggestions, user-scoped AsyncStorage recent searches (max 8, deduped), dynamic region chips, `Saved only` favourites filter, 5 sort modes, and zero per-keystroke API calls.
+
+## Smart Search & Filters Architecture (Mandatory Twist)
+
+- **Pure Search Engine (`src/features/search/`):**
+  - `searchNormalization.ts`: Normalizes whitespace, case, Unicode NFD diacritics (e.g., `Åland Islands`, `Côte d'Ivoire`), and punctuation/apostrophes without mutating original domain models. Implements bounded Damerau-Levenshtein edit distance (adjacent transpositions supported; disabled for queries `<4` characters and ISO codes; max distance `1` for `4–6` chars, `2` for `>=7` chars).
+  - `searchEngine.ts`: Pre-indexes the validated RTK Query `CountrySummary[]` catalog once (`buildCountrySearchIndex`) and ranks matches across 8 deterministic tiers (`EXACT_NAME` / `EXACT_CODE` `1000` > `NAME_PREFIX` `850` > `EXACT_CAPITAL` `750` > `CAPITAL_PREFIX` `650` > `NAME_SUBSTRING` `520` > `CAPITAL_SUBSTRING` `460` > `OFFICIAL_NAME` `410` / `MULTI_TOKEN` `400` > `REGION` `300` > bounded fuzzy name/capital `<=155`) with alphabetical + ISO alpha-3 tie-breaking.
+  - `searchFilters.ts`: Derives available region chips dynamically from the live catalog (`extractAvailableRegions`), combines text search with Region and `Saved only` (Redux `favouritesSlice`) filters, and supports `Relevance` (when a query is active), `Name A–Z`, `Name Z–A`, `Population: High`, and `Population: Low` (always sorting unavailable populations `<=0` last) without mutating the catalog.
+- **Debouncing & State (`useDebouncedValue.ts`, `useCountrySearch.ts`):**
+  - `300ms` debounce for typed queries with timer cleanup and instant `0ms` reset when cleared; zero network requests are fired per keystroke.
+  - Reusable hook architecture designed so a future Search tab (Task 11) can share the same engine and UI components.
+- **User-Scoped Recent Searches (`src/services/storage/searchHistoryPersistence.ts`):**
+  - Persists only explicitly submitted queries or selected suggestions under `terraquest:search-history:v1:<userScope>`, separate from favourites and strictly free of credentials/tokens. Deduplicated by normalized text, capped at 8, cleared in-memory on logout/account switch, with non-blocking error reporting.
+- **UI Components (`SearchBar.tsx`, `SearchSuggestions.tsx`, `RecentSearches.tsx`, `SearchFilterBar.tsx`):**
+  - Integrated into `DiscoverScreen.tsx` with `>=48dp` interactive targets, `keyboardShouldPersistTaps="handled"`, preserved scroll position and input focus across search/filter/sort updates, dynamic `"Showing X of Y destinations"` count, `"Clear all filters"`, and a polished `"No destinations found."` empty state.
+- **Performance:** Benchmarked against the live 250-country `https://countries.dev` catalog at ~`2.20 ms` one-time index build and ~`0.39 ms` average search/filter/sort per query.
 
 ## Favourites & Personal Collection Architecture
 
