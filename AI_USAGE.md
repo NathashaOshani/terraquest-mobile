@@ -133,3 +133,19 @@ This document records the actual AI assistance used during the development of **
 - **Actual Corrections / Adjustments During Task 09:**
   - Refactored `CountryCard.tsx` from a single outer `<Pressable>` to a `<View>` containing sibling `<Pressable>` targets (primary card area, `Details` footer button, and `actionSlot`) to prevent invalid nested interactive elements on Web and accidental navigation on native when tapping the Favourite heart.
   - No fabricated AI correction examples or testing evidence are included.
+
+## Task 10 — Advanced Smart Search & Filters
+
+- **Date:** 2026-12-11
+- **Tool / Assistant:** Antigravity AI coding assistant
+- **Scope of Assistance:**
+  - Performed pre-implementation checks (paused when active branch was `develop` instead of `feat/smart-search`, and resumed after user created and switched to `feat/smart-search`).
+  - Implemented the pure Smart Search feature module (`src/features/search/searchTypes.ts`, `searchNormalization.ts`, `searchEngine.ts`, `searchFilters.ts`, `useDebouncedValue.ts`, `useCountrySearch.ts`), user-scoped recent search persistence (`src/services/storage/searchHistoryPersistence.ts`), reusable search UI components (`SearchBar.tsx`, `SearchSuggestions.tsx`, `RecentSearches.tsx`, `SearchFilterBar.tsx`), and `DiscoverScreen.tsx` integration.
+  - Executed `npm run typecheck`, `npm run lint`, `npx expo-doctor`, `npx expo install --check`, `git diff --check`, live 250-country functional + performance benchmark verification (`verify-task10.cjs` in scratch), and Expo Web SSR/bundling verification.
+  - Updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
+- **Actual Corrections / Adjustments During Task 10:**
+  - **Windows case-insensitive filename collision (`TS1149` / `import/no-unresolved`):** Creating both `src/features/search/searchFilters.ts` and `src/features/search/SearchFilters.tsx` collided on Windows NTFS when importing `@/features/search/SearchFilters`; renamed the UI component file to `src/features/search/SearchFilterBar.tsx` and updated its import in `DiscoverScreen.tsx`.
+  - **React 19 ESLint `react-hooks/set-state-in-effect` in `useCountrySearch.ts`:** Calling `setRecentSearches([])` synchronously inside `useEffect` when `!activeScope` failed ESLint; replaced separate state with a single scoped `historyState = { scope, items, error }` and derived `recentSearches` / `historyStorageError` from `activeScope && historyState.scope === activeScope` so logout/account switching clears in-memory history immediately without a synchronous `setState` in `useEffect`.
+  - **Live catalog verification insight (`CIV` name):** Live verification against `https://countries.dev/countries` confirmed that `CIV` is returned as `"Ivory Coast"` while diacritic country names such as `"Åland Islands"` (`ALA`) are present; verified diacritic normalization against both the live catalog (`ALA`) and a controlled `"Côte d'Ivoire"` fixture.
+  - **Smart Search Scroll Position UX Fix (`DiscoverScreen.tsx`):** User testing revealed that changing a region filter, sort option, `Saved only` toggle, or search query jumped the Discover screen back to the top of the page. Identified the root cause as a `useEffect` calling `flatListRef.current?.scrollToOffset({ offset: 0, animated: false })` on search/filter state changes; removed the `useEffect` and unused `flatListRef` while keeping `ListHeaderComponent` as a memoized React element and `key={`countries-grid-${numColumns}`}` stable so scroll position, `SearchBar` focus, and mobile keyboard stay preserved across filter/search updates.
+  - No fabricated AI correction examples or testing evidence are included.

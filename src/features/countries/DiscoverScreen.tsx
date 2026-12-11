@@ -22,7 +22,13 @@ import {
 } from '@/features/countries/countryFormatters';
 import { buildCountryDetailsHref } from '@/features/countries/countryRouteParams';
 import { FavouriteButton } from '@/features/favourites/FavouriteButton';
+import { selectFavouriteCount } from '@/features/favourites/favouritesSlice';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
+import { RecentSearches } from '@/features/search/RecentSearches';
+import { SearchBar } from '@/features/search/SearchBar';
+import { SearchFilters } from '@/features/search/SearchFilterBar';
+import { SearchSuggestions } from '@/features/search/SearchSuggestions';
+import { useCountrySearch } from '@/features/search/useCountrySearch';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { normalizeApiError } from '@/services/api/apiConfig';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -33,28 +39,56 @@ export function DiscoverScreen() {
   const dispatch = useAppDispatch();
   const theme = useAppTheme();
   const user = useAppSelector(selectAuthUser);
+  const savedCount = useAppSelector(selectFavouriteCount);
   const { isSmallMobile, isTablet, isDesktop } = useResponsiveLayout();
+  const isWide = isTablet || isDesktop;
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutWarning, setLogoutWarning] = useState<string | null>(null);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   const { data, isLoading, isFetching, isError, isSuccess, error, refetch } =
     useGetCountriesQuery();
 
-  const countries = useMemo(() => data ?? [], [data]);
-  const hasCachedCountries = countries.length > 0;
+  const allCountries = useMemo(() => data ?? [], [data]);
+  const hasCachedCountries = allCountries.length > 0;
   const isInitialLoading = isLoading && !hasCachedCountries;
   const isBackgroundRefreshing = isFetching && !isLoading;
   const isInitialError = isError && !hasCachedCountries;
   const hasRefreshError = isError && hasCachedCountries;
-  const isGenuineEmpty = isSuccess && !hasCachedCountries && !isFetching;
+  const isGenuineEmptyCatalog = isSuccess && !hasCachedCountries && !isFetching;
+
+  const {
+    inputQuery,
+    setInputQuery,
+    isDebouncing,
+    region,
+    setRegion,
+    savedOnly,
+    setSavedOnly,
+    sortBy,
+    setSortBy,
+    availableRegions,
+    countriesResult,
+    suggestions,
+    recentSearches,
+    historyStorageError,
+    recordRecentSearch,
+    clearRecentSearches,
+    clearSearch,
+    resetAllFilters,
+    hasActiveQuery,
+    hasDebouncedQuery,
+    hasActiveFilters,
+  } = useCountrySearch(allCountries);
 
   const numColumns = isDesktop ? 3 : isTablet ? 2 : 1;
   const gridItems = useMemo(
-    () => buildCountryGridItems(countries, numColumns),
-    [countries, numColumns],
+    () => buildCountryGridItems(countriesResult, numColumns),
+    [countriesResult, numColumns],
   );
-  const regionCount = useMemo(() => getDistinctRegionCount(countries), [countries]);
+  const regionCount = useMemo(() => getDistinctRegionCount(allCountries), [allCountries]);
+  const isNoSearchMatches = hasCachedCountries && countriesResult.length === 0;
 
   const displayName = user
     ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username
@@ -85,6 +119,30 @@ export function DiscoverScreen() {
       }
     },
     [router],
+  );
+
+  const handleSelectSuggestion = useCallback(
+    (code: CountryCode, countryName: string) => {
+      recordRecentSearch(countryName);
+      setIsSearchFocused(false);
+      handleOpenCountry(code);
+    },
+    [handleOpenCountry, recordRecentSearch],
+  );
+
+  const handleSubmitSearch = useCallback(() => {
+    if (inputQuery.trim().length > 0) {
+      recordRecentSearch(inputQuery);
+    }
+    setIsSearchFocused(false);
+  }, [inputQuery, recordRecentSearch]);
+
+  const handleSelectRecentSearch = useCallback(
+    (term: string) => {
+      setInputQuery(term);
+      recordRecentSearch(term);
+    },
+    [recordRecentSearch, setInputQuery],
   );
 
   const handleRefresh = useCallback(() => {
@@ -122,8 +180,23 @@ export function DiscoverScreen() {
     [handleOpenCountry, numColumns],
   );
 
+  const renderItemSeparator = useCallback(
+    () => <View style={{ height: theme.spacing.md }} />,
+    [theme.spacing.md],
+  );
+
+  const showSuggestions = isSearchFocused && suggestions.length > 0 && hasDebouncedQuery;
+
   const listHeader = useMemo(() => {
     const errorInfo = hasRefreshError ? normalizeApiError(error) : null;
+
+    const resultsSubtitle = isInitialLoading
+      ? 'Fetching live destination catalog...'
+      : isInitialError
+        ? 'Unable to load destinations'
+        : hasActiveFilters
+          ? `Showing ${countriesResult.length} of ${allCountries.length} destinations`
+          : `${allCountries.length} destinations · Alphabetical`;
 
     return (
       <View style={[styles.headerStack, { gap: theme.spacing.md, marginBottom: theme.spacing.md }]}>
@@ -235,7 +308,7 @@ export function DiscoverScreen() {
                 {isInitialLoading
                   ? 'Loading...'
                   : hasCachedCountries
-                    ? `${countries.length} Destinations`
+                    ? `${allCountries.length} Destinations`
                     : '— Destinations'}
               </AppText>
             </View>
@@ -253,6 +326,53 @@ export function DiscoverScreen() {
           </View>
         </View>
 
+        {/* C. Smart Search & Filters Panel */}
+        <AppCard padding={isSmallMobile ? 'sm' : 'md'} elevation="sm">
+          <View style={{ gap: theme.spacing.md }}>
+            <SearchBar
+              value={inputQuery}
+              onChangeText={setInputQuery}
+              onClear={clearSearch}
+              onSubmit={handleSubmitSearch}
+              onFocusChange={setIsSearchFocused}
+              isDebouncing={isDebouncing}
+              disabled={isInitialLoading}
+            />
+
+            {showSuggestions ? (
+              <SearchSuggestions
+                suggestions={suggestions}
+                onSelectSuggestion={handleSelectSuggestion}
+              />
+            ) : null}
+
+            {!hasActiveQuery ? (
+              <RecentSearches
+                items={recentSearches}
+                onSelectTerm={handleSelectRecentSearch}
+                onClearHistory={clearRecentSearches}
+                storageError={historyStorageError}
+              />
+            ) : null}
+
+            {hasCachedCountries ? (
+              <SearchFilters
+                availableRegions={availableRegions}
+                selectedRegion={region}
+                onSelectRegion={setRegion}
+                savedOnly={savedOnly}
+                onToggleSavedOnly={() => setSavedOnly((prev) => !prev)}
+                savedCount={savedCount}
+                sortBy={sortBy}
+                onSelectSort={setSortBy}
+                hasActiveQuery={hasDebouncedQuery}
+                hasActiveFilters={hasActiveFilters}
+                onResetAll={resetAllFilters}
+              />
+            ) : null}
+          </View>
+        </AppCard>
+
         {/* Non-blocking background refresh error banner */}
         {errorInfo ? (
           <AppCard
@@ -263,8 +383,19 @@ export function DiscoverScreen() {
               borderColor: theme.colors.error,
             }}
           >
-            <View style={[styles.refreshErrorRow, { gap: theme.spacing.sm }]}>
-              <View style={[styles.refreshErrorTextRow, { gap: theme.spacing.xs }]}>
+            <View
+              style={[
+                isWide ? styles.refreshErrorRowWide : styles.verticalStack,
+                { gap: theme.spacing.sm },
+              ]}
+            >
+              <View
+                style={[
+                  styles.refreshErrorTextRow,
+                  isWide && styles.rowTextBlock,
+                  { gap: theme.spacing.xs },
+                ]}
+              >
                 <AppIcon name="alert-circle" size="sm" color={theme.colors.error} />
                 <AppText variant="caption" tone="error" style={styles.flexShrink}>
                   Refresh failed: {errorInfo.message}
@@ -274,6 +405,7 @@ export function DiscoverScreen() {
                 label="Retry"
                 variant="secondary"
                 leadingIcon="refresh-cw"
+                fullWidth={!isWide}
                 onPress={handleRefresh}
               />
             </View>
@@ -283,15 +415,11 @@ export function DiscoverScreen() {
         {/* D. Country List Section Heading */}
         <View style={[styles.sectionHeaderRow, { gap: theme.spacing.sm }]}>
           <View style={styles.flexShrink}>
-            <AppText variant="h2">Explore countries</AppText>
+            <AppText variant="h2">
+              {hasActiveFilters ? 'Matching destinations' : 'Explore countries'}
+            </AppText>
             <AppText variant="caption" tone="secondary">
-              {isInitialLoading
-                ? 'Fetching live destination catalog...'
-                : hasCachedCountries
-                  ? `${countries.length} destinations · Alphabetical`
-                  : isInitialError
-                    ? 'Unable to load destinations'
-                    : '0 destinations'}
+              {resultsSubtitle}
             </AppText>
           </View>
 
@@ -308,20 +436,46 @@ export function DiscoverScreen() {
       </View>
     );
   }, [
-    countries.length,
+    allCountries.length,
+    availableRegions,
+    clearRecentSearches,
+    clearSearch,
+    countriesResult.length,
     displayName,
     error,
     handleLogout,
     handleRefresh,
+    handleSelectRecentSearch,
+    handleSelectSuggestion,
+    handleSubmitSearch,
+    hasActiveFilters,
+    hasActiveQuery,
     hasCachedCountries,
+    hasDebouncedQuery,
     hasRefreshError,
+    historyStorageError,
+    inputQuery,
     isBackgroundRefreshing,
+    isDebouncing,
     isInitialError,
     isInitialLoading,
     isLoggingOut,
     isSmallMobile,
+    isWide,
     logoutWarning,
+    recentSearches,
+    region,
     regionCount,
+    resetAllFilters,
+    savedCount,
+    savedOnly,
+    setInputQuery,
+    setRegion,
+    setSavedOnly,
+    setSortBy,
+    showSuggestions,
+    sortBy,
+    suggestions,
     theme,
     userInitials,
   ]);
@@ -345,7 +499,7 @@ export function DiscoverScreen() {
       );
     }
 
-    if (isGenuineEmpty) {
+    if (isGenuineEmptyCatalog) {
       return (
         <AppCard padding="lg" elevation="sm">
           <EmptyState
@@ -359,13 +513,38 @@ export function DiscoverScreen() {
       );
     }
 
-    return undefined;
-  }, [error, handleRefresh, isGenuineEmpty, isInitialError, isInitialLoading, numColumns]);
+    if (isNoSearchMatches) {
+      const description =
+        savedOnly && savedCount === 0
+          ? 'You have not saved any countries yet. Turn off "Saved only" or tap the heart icon on destinations to build your collection.'
+          : 'Try another country name, capital city or adjust your filters.';
 
-  const renderItemSeparator = useCallback(
-    () => <View style={{ height: theme.spacing.md }} />,
-    [theme.spacing.md],
-  );
+      return (
+        <AppCard padding="lg" elevation="sm">
+          <EmptyState
+            icon="search"
+            title="No destinations found."
+            description={description}
+            actionLabel="Reset all filters"
+            onAction={resetAllFilters}
+          />
+        </AppCard>
+      );
+    }
+
+    return undefined;
+  }, [
+    error,
+    handleRefresh,
+    isGenuineEmptyCatalog,
+    isInitialError,
+    isInitialLoading,
+    isNoSearchMatches,
+    numColumns,
+    resetAllFilters,
+    savedCount,
+    savedOnly,
+  ]);
 
   return (
     <ScreenContainer scrollable={false} edges={['top', 'left', 'right']} contentStyle={styles.screenInner}>
@@ -375,10 +554,13 @@ export function DiscoverScreen() {
         keyExtractor={(item) => item.key}
         renderItem={renderCountryItem}
         numColumns={numColumns}
-        columnWrapperStyle={numColumns > 1 ? [styles.columnRow, { gap: theme.spacing.md }] : undefined}
+        columnWrapperStyle={
+          numColumns > 1 ? [styles.columnRow, { gap: theme.spacing.md }] : undefined
+        }
         ItemSeparatorComponent={renderItemSeparator}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.listContent,
           { paddingBottom: theme.spacing.xxl },
@@ -459,7 +641,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  refreshErrorRow: {
+  verticalStack: {
+    width: '100%',
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  rowTextBlock: {
+    flex: 1,
+    minWidth: 220,
+  },
+  refreshErrorRowWide: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -468,8 +659,6 @@ const styles = StyleSheet.create({
   refreshErrorTextRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-    minWidth: 180,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
