@@ -138,4 +138,22 @@ export function createSearchHistoryPersistence(store?: KeyValueStore) {
   };
 }
 
+type SearchHistoryClearedListener = (scope: string) => void;
+const clearedListeners = new Set<SearchHistoryClearedListener>();
+
+export function subscribeSearchHistoryCleared(
+  listener: SearchHistoryClearedListener,
+): () => void {
+  clearedListeners.add(listener);
+  return () => {
+    clearedListeners.delete(listener);
+  };
+}
+
+export function notifySearchHistoryCleared(scope: string): void {
+  for (const listener of clearedListeners) {
+    listener(scope);
+  }
+}
+
 export const searchHistoryPersistence = createSearchHistoryPersistence();

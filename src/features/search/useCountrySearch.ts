@@ -19,6 +19,7 @@ import {
   addRecentSearchTerm,
   buildSearchHistoryScope,
   searchHistoryPersistence,
+  subscribeSearchHistoryCleared,
 } from '@/services/storage/searchHistoryPersistence';
 import { useAppSelector } from '@/store/hooks';
 
@@ -88,6 +89,14 @@ export function useCountrySearch(countries: readonly CountrySummary[]) {
     };
 
     void load();
+
+    const unsubscribe = subscribeSearchHistoryCleared((clearedScope) => {
+      if (clearedScope === scopeToLoad) {
+        setHistoryState({ scope: scopeToLoad, items: [], error: null });
+      }
+    });
+
+    return unsubscribe;
   }, [activeScope]);
 
   const results: CountrySearchResult[] = useMemo(

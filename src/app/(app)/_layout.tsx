@@ -31,6 +31,13 @@ export default function AppLayout() {
           title: 'Country Details',
         }}
       />
+      <Stack.Screen
+        name="profile"
+        options={{
+          headerShown: true,
+          title: 'Profile',
+        }}
+      />
     </Stack>
   );
 }
