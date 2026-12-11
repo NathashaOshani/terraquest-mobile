@@ -5,12 +5,15 @@ import { StyleSheet, View } from 'react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { AppButton } from '@/components/ui/AppButton';
 import { AppCard } from '@/components/ui/AppCard';
+import { AppIcon } from '@/components/ui/AppIcon';
 import { AppText } from '@/components/ui/AppText';
-import { completeOnboardingPreference } from '@/features/onboarding/onboardingSlice';
+import { DestinationImage } from '@/features/media/DestinationImage';
 import {
-  TravelEditorialArtwork,
-  type EditorialArtworkVariant,
-} from '@/features/onboarding/TravelEditorialArtwork';
+  formatAttributionLine,
+  getEditorialPhoto,
+} from '@/features/media/destinationMediaHelpers';
+import type { EditorialMediaKey } from '@/features/media/destinationMediaTypes';
+import { completeOnboardingPreference } from '@/features/onboarding/onboardingSlice';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useAppDispatch } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -20,7 +23,7 @@ interface OnboardingStep {
   eyebrow: string;
   title: string;
   description: string;
-  artwork: EditorialArtworkVariant;
+  mediaKey: EditorialMediaKey;
 }
 
 const ONBOARDING_STEPS: readonly OnboardingStep[] = [
@@ -29,24 +32,24 @@ const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     eyebrow: 'Step 1 of 3 · Explore',
     title: 'Discover the world.',
     description:
-      'Browse countries across every region with verified flags, capitals, languages, currencies and geography in a clean travel guide.',
-    artwork: 'discover',
+      'Browse countries across every region with authentic travel photography, verified flags, capitals, languages, currencies and geography.',
+    mediaKey: 'onboarding_discover',
   },
   {
     id: 'search',
     eyebrow: 'Step 2 of 3 · Smart Search',
     title: 'Find your next adventure.',
     description:
-      'Search instantly by country name, capital city or ISO code with typo tolerance, region filters, sorting and recent search history.',
-    artwork: 'search',
+      'Search instantly by country name, capital city or ISO code with typo tolerance, collapsible filters, sorting and recent search history.',
+    mediaKey: 'onboarding_search',
   },
   {
     id: 'favourites',
     eyebrow: 'Step 3 of 3 · Personal Collection',
     title: 'Make it yours.',
     description:
-      'Save the destinations you want to revisit, keep your collection organized per account and pick up right where you left off.',
-    artwork: 'favourites',
+      'Save the destinations you want to revisit, keep your collection organized per account and customize Light, Dark or System appearance.',
+    mediaKey: 'onboarding_favourites',
   },
 ];
 
@@ -61,6 +64,7 @@ export function OnboardingScreen() {
   const [isCompleting, setIsCompleting] = useState(false);
 
   const currentStep = ONBOARDING_STEPS[stepIndex];
+  const currentPhoto = getEditorialPhoto(currentStep.mediaKey);
   const isFirstStep = stepIndex === 0;
   const isLastStep = stepIndex === ONBOARDING_STEPS.length - 1;
 
@@ -95,7 +99,7 @@ export function OnboardingScreen() {
   return (
     <ScreenContainer scrollable contentStyle={styles.scrollContent}>
       <View style={[styles.wrapper, { gap: theme.spacing.md }]}>
-        {/* Top bar with progress label and Skip */}
+        {/* Top bar */}
         <View style={styles.topRow}>
           <AppText variant="overline" tone="accent">
             TerraQuest
@@ -116,10 +120,45 @@ export function OnboardingScreen() {
             { gap: isWide ? theme.spacing.xl : theme.spacing.lg },
           ]}
         >
+          {/* Photographic Step Scene */}
           <View style={isWide ? styles.visualColumn : styles.fullWidth}>
-            <TravelEditorialArtwork variant={currentStep.artwork} compact={isSmallMobile} />
+            <View
+              style={[
+                styles.photoCard,
+                {
+                  borderRadius: theme.radius.xl,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+            >
+              <DestinationImage
+                photo={currentPhoto}
+                height={isWide ? 360 : isSmallMobile ? 210 : 256}
+                borderRadius={theme.radius.xl}
+              />
+              <View style={styles.photoOverlay}>
+                <View
+                  style={[
+                    styles.locationBadge,
+                    {
+                      backgroundColor: 'rgba(16, 27, 25, 0.72)',
+                      borderRadius: theme.radius.pill,
+                    },
+                  ]}
+                >
+                  <AppIcon name="map-pin" size="xs" color={theme.brand.accent} />
+                  <AppText variant="caption" style={{ color: '#FFFFFF' }}>
+                    {currentPhoto.location}
+                  </AppText>
+                </View>
+              </View>
+            </View>
+            <AppText variant="caption" tone="muted" style={styles.creditText}>
+              {formatAttributionLine(currentPhoto.attribution)}
+            </AppText>
           </View>
 
+          {/* Copy & Step Controls */}
           <View style={isWide ? styles.contentColumn : styles.fullWidth}>
             <AppCard padding={isSmallMobile ? 'md' : 'lg'} elevation="sm">
               <View style={{ gap: theme.spacing.lg }}>
@@ -133,7 +172,6 @@ export function OnboardingScreen() {
                   </AppText>
                 </View>
 
-                {/* Accessible progress dots */}
                 <View
                   style={[styles.progressRow, { gap: theme.spacing.xs }]}
                   accessible
@@ -165,7 +203,6 @@ export function OnboardingScreen() {
                   })}
                 </View>
 
-                {/* Step navigation actions */}
                 {isLastStep ? (
                   <View style={{ gap: theme.spacing.sm }}>
                     <AppButton
@@ -261,15 +298,41 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   visualColumn: {
-    flex: 1,
+    flex: 1.05,
     minWidth: 0,
   },
   contentColumn: {
-    flex: 1.05,
+    flex: 1,
     minWidth: 0,
   },
   fullWidth: {
     width: '100%',
+  },
+  photoCard: {
+    width: '100%',
+    overflow: 'hidden',
+    borderWidth: 1,
+    position: 'relative',
+  },
+  photoOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    justifyContent: 'flex-end',
+    padding: 12,
+  },
+  locationBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  creditText: {
+    marginTop: 6,
   },
   progressRow: {
     flexDirection: 'row',

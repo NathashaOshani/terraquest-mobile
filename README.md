@@ -26,7 +26,24 @@ TerraQuest is a cross-platform country discovery and travel wishlist mobile appl
 - **Task 09 (Advanced Favourites & Personal Collection):** Complete and verified.
 - **Task 10 (Advanced Smart Search & Filters — Mandatory Twist):** Complete and verified (including scroll-position preservation UX fix).
 - **Task 11 (Premium App Experience & Personalization):** Complete and verified (including native flag-container layout fix).
-- **Task 12 (Persistent Dark Mode & Appearance Settings — Assignment Bonus Feature):** Complete. Application-wide `Light`, `Dark`, and `System` appearance modes backed by Redux Toolkit, versioned AsyncStorage (`terraquest:appearance:v1:app`), FIFO write ordering, stale-hydration protection, SSR-safe `useAppTheme()`, accessible Profile Appearance controls, and WCAG AA dark-mode contrast polish across all screens.
+- **Task 12 (Persistent Dark Mode & Appearance Settings — Assignment Bonus Feature):** Complete and verified.
+- **Task 12B (Premium Visual, Global Photography & Navigation Transformation):** Complete. Built a 4-tier hybrid photography architecture covering **228 / 250 countries & territories (91.2%)** across all 6 regions (`16` curated local JPEGs + `4` editorial scenes = `3.57 MB` plus `212` authoritative Wikidata ISO-code-matched, Wikimedia Commons license-verified remote 640px JPEGs with `0 MB` added bundle size), photographic Welcome & 3-step Onboarding, photographic `ExploreByRegionSection`, four-tab navigation (`Discover`, `Search`, `Favourites`, `Profile`), dedicated Smart Search screen with sticky `SearchBar` and collapsible advanced filters, photographic `CountryCard` / `DestinationOfTheDayCard` / `RecentlyViewedSection`, and immersive photographic `CountryDetailsScreen` with gallery & accessible photo credits.
+
+## Premium Visual, Global Photography & Four-Tab Navigation Architecture (Task 12B)
+
+- **4-Tier Hybrid Destination Photography (`src/features/media/`, `assets/travel/`, `docs/IMAGE_CREDITS.md`):**
+  1. **Tier 1 (Local Curated — `destinationMediaRegistry.ts`):** `16` verified ISO alpha-3 countries (`LKA`, `JPN`, `FRA`, `CHE`, `ITA`, `AUS`, `EGY`, `GRC`, `PER`, `CAN`, `NZL`, `ISL`, `IND`, `BRA`, `JOR`, `NOR`) + `4` editorial Welcome/Onboarding scenes (`20` local JPEGs, `3.57 MB` total).
+  2. **Tier 2 (Remote Verified Manifest — `destinationMediaManifest.ts`):** `212` additional countries & territories matched via authoritative Wikidata ISO 3166-1 alpha-3 (`wdt:P298`) -> capital/entity associations and individually license-verified on Wikimedia Commons (CC0 / Public Domain / CC BY / CC BY-SA, 640px landscape JPEG thumbnails, `0 MB` added bundle size).
+  3. **Tier 3 & 4 (Flag & Placeholder Fallback):** The remaining `22` territories cleanly render their verified country flag via `CountryFlagImage` (and neutral globe placeholder if a flag also fails)—never displaying unrelated imagery.
+  - Kept strictly separate from `CountrySummary` / `CountryDetails` API models. All 232 media records (20 local + 212 remote) are documented with creator, license URL, and Wikimedia Commons source in `docs/IMAGE_CREDITS.md`.
+  - `DestinationImage.tsx` uses `expo-image` (`contentFit="cover"`, `cachePolicy="memory-disk"`, explicit bounded heights, key-based error-state reset) and `ExploreByRegionSection.tsx` renders photographic region tiles for all 6 regions (`Africa`, `Americas`, `Asia`, `Europe`, `Oceania`, `Antarctic`).
+- **Four-Tab Navigation (`src/app/(app)/(tabs)/_layout.tsx`):**
+  - **Discover** (`compass`), **Search** (`search`), **Favourites** (`heart`), and **Profile** (`user`) tabs with `320px`-safe icon/label sizing, `>=48dp` touch targets, preserved native horizontal icon-clipping fix, and Android safe-area handling.
+  - `Country Details` (`src/app/(app)/country/[id].tsx`) remains a protected stack screen accessible from all four tabs by ISO alpha-3 ID only.
+- **Dedicated Smart Search Screen (`src/features/search/SearchScreen.tsx`):**
+  - **Sticky SearchBar:** Mounted outside the virtualized `FlatList` so users can search anytime without scrolling to the top, preserving input focus, keyboard stability, and scroll position.
+  - **Collapsible Advanced Filters:** Compact `"Filters"` toggle with active badge count and collapsed active-filter summary pills; expands Region chips, `Saved only`, Sort modes, `Clear all`, and `Done` without remounting `SearchBar`.
+  - Accepts validated `region` route parameters (`parseSearchRegionParam`) from Discover's **Explore by Region** tiles.
 
 ## Persistent Dark Mode & Appearance Architecture (Task 12 — Bonus Feature)
 

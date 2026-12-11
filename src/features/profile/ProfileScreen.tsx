@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { AppButton } from '@/components/ui/AppButton';
@@ -63,16 +63,8 @@ export function ProfileScreen() {
   const initials = getUserInitials(user?.firstName, user?.lastName, user?.username);
   const avatarUrl = user?.image && isValidAvatarUrl(user.image) && !avatarFailed ? user.image : null;
 
-  const handleGoBack = useCallback(() => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace('/(app)/(tabs)');
-  }, [router]);
-
   const handleViewFavourites = useCallback(() => {
-    router.replace('/(app)/(tabs)/favourites');
+    router.navigate('/(app)/(tabs)/favourites');
   }, [router]);
 
   const handleClearRecentlyViewed = useCallback(() => {
@@ -129,29 +121,16 @@ export function ProfileScreen() {
   }, [dispatch, isLoggingOut]);
 
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: 'Profile',
-          headerLeft: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              onPress={handleGoBack}
-              style={({ pressed }) => [
-                styles.headerBackButton,
-                { opacity: pressed ? 0.7 : 1 },
-              ]}
-            >
-              <AppIcon name="arrow-left" size="md" color={theme.colors.primary} />
-            </Pressable>
-          ),
-        }}
-      />
+    <ScreenContainer scrollable edges={['top', 'left', 'right']} contentStyle={styles.scrollContent}>
+      <View style={[styles.container, { gap: theme.spacing.lg }]}>
+        <View style={{ gap: theme.spacing.xxs }}>
+          <AppText variant="overline" tone="accent">
+            Account & Preferences
+          </AppText>
+          <AppText variant="h1">Profile</AppText>
+        </View>
 
-      <ScreenContainer scrollable contentStyle={styles.scrollContent}>
-        <View style={[styles.container, { gap: theme.spacing.lg }]}>
-          {/* User Identity Card */}
+        {/* User Identity Card */}
           <AppCard padding={isSmallMobile ? 'md' : 'lg'} elevation="sm">
             <View
               style={[
@@ -350,18 +329,10 @@ export function ProfileScreen() {
           </AppCard>
         </View>
       </ScreenContainer>
-    </>
   );
 }
 
 const styles = StyleSheet.create({
-  headerBackButton: {
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: -8,
-  },
   scrollContent: {
     paddingVertical: 16,
     paddingBottom: 32,

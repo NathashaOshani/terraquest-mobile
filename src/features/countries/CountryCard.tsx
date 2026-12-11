@@ -3,10 +3,11 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 
 import { AppIcon } from '@/components/ui/AppIcon';
 import { AppText } from '@/components/ui/AppText';
-import { CountryFlagImage } from '@/features/countries/CountryFlagImage';
 import { formatCapitals, formatPopulation } from '@/features/countries/countryFormatters';
 import type { CountrySummary } from '@/features/countries/countryTypes';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
+import { DestinationImage } from '@/features/media/DestinationImage';
+import { getDestinationHeroPhoto } from '@/features/media/destinationMediaHelpers';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 export interface CountryCardProps {
@@ -26,6 +27,7 @@ export function CountryCard({ country, onPress, actionSlot, style }: CountryCard
 
   const capitalText = formatCapitals(country.capitals);
   const populationText = formatPopulation(country.population);
+  const heroPhoto = getDestinationHeroPhoto(country.code);
   const openDetailsLabel = `${country.name.common}, ${country.region}, capital ${capitalText}, population ${populationText}. Open country details.`;
 
   return (
@@ -55,15 +57,19 @@ export function CountryCard({ country, onPress, actionSlot, style }: CountryCard
           style={[
             styles.flagFrame,
             {
-              backgroundColor: theme.colors.surfaceSubtle,
               borderBottomColor: theme.colors.border,
               borderTopLeftRadius: theme.radius.lg - 1,
               borderTopRightRadius: theme.radius.lg - 1,
-              padding: theme.spacing.sm,
             },
           ]}
         >
-          <CountryFlagImage flag={country.flag} code={country.code} />
+          <DestinationImage
+            photo={heroPhoto}
+            fallbackFlag={country.flag}
+            fallbackCode={country.code}
+            height={152}
+            showFlagBadge={Boolean(heroPhoto)}
+          />
         </View>
 
         <View
@@ -180,10 +186,8 @@ const styles = StyleSheet.create({
   },
   flagFrame: {
     width: '100%',
-    aspectRatio: 16 / 10,
+    height: 152,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
     overflow: 'hidden',
   },
   body: {

@@ -2,9 +2,10 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/AppButton';
 import { AppText } from '@/components/ui/AppText';
-import { CountryFlagImage } from '@/features/countries/CountryFlagImage';
 import type { CountrySummary } from '@/features/countries/countryTypes';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
+import { DestinationImage } from '@/features/media/DestinationImage';
+import { getDestinationHeroPhoto } from '@/features/media/destinationMediaHelpers';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 interface RecentlyViewedSectionProps {
@@ -58,46 +59,54 @@ export function RecentlyViewedSection({
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={[styles.scrollRow, { gap: theme.spacing.sm }]}
         >
-          {countries.map((country) => (
-            <Pressable
-              key={country.code}
-              accessibilityRole="button"
-              accessibilityLabel={`Open recently viewed country ${country.name.common}`}
-              onPress={() => onSelectCountry(country.code)}
-              style={({ pressed }) => [
-                styles.card,
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderRadius: theme.radius.lg,
-                  padding: theme.spacing.sm,
-                  opacity: pressed ? 0.88 : 1,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.flagFrame,
+          {countries.map((country) => {
+            const heroPhoto = getDestinationHeroPhoto(country.code);
+            return (
+              <Pressable
+                key={country.code}
+                accessibilityRole="button"
+                accessibilityLabel={`Open recently viewed country ${country.name.common}`}
+                onPress={() => onSelectCountry(country.code)}
+                style={({ pressed }) => [
+                  styles.card,
                   {
-                    backgroundColor: theme.colors.surfaceSubtle,
+                    backgroundColor: theme.colors.surface,
                     borderColor: theme.colors.border,
-                    borderRadius: theme.radius.sm,
-                    padding: theme.spacing.xs,
+                    borderRadius: theme.radius.lg,
+                    padding: theme.spacing.sm,
+                    opacity: pressed ? 0.88 : 1,
                   },
                 ]}
               >
-                <CountryFlagImage flag={country.flag} code={country.code} />
-              </View>
-              <View style={{ gap: 2, marginTop: theme.spacing.xs }}>
-                <AppText variant="label" numberOfLines={1}>
-                  {country.name.common}
-                </AppText>
-                <AppText variant="caption" tone="secondary" numberOfLines={1}>
-                  {country.region} · {country.code}
-                </AppText>
-              </View>
-            </Pressable>
-          ))}
+                <View
+                  style={[
+                    styles.flagFrame,
+                    {
+                      borderColor: theme.colors.border,
+                      borderRadius: theme.radius.sm,
+                    },
+                  ]}
+                >
+                  <DestinationImage
+                    photo={heroPhoto}
+                    fallbackFlag={country.flag}
+                    fallbackCode={country.code}
+                    height={84}
+                    borderRadius={theme.radius.sm - 1}
+                    showFlagBadge={Boolean(heroPhoto)}
+                  />
+                </View>
+                <View style={{ gap: 2, marginTop: theme.spacing.xs }}>
+                  <AppText variant="label" numberOfLines={1}>
+                    {country.name.common}
+                  </AppText>
+                  <AppText variant="caption" tone="secondary" numberOfLines={1}>
+                    {country.region} · {country.code}
+                  </AppText>
+                </View>
+              </Pressable>
+            );
+          })}
         </ScrollView>
       ) : null}
     </View>
