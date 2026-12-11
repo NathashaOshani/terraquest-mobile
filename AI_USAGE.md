@@ -83,3 +83,20 @@ This document records the actual AI assistance used during the development of **
 - **Actual Corrections / Adjustments During Task 06:**
   - Live RTK Query testing of `getCountryByCode('ZZZ')` revealed that APICountries returns HTTP `404` with plain text (`"Country not found"`) instead of JSON, causing `fetchBaseQuery` to surface `status: 'PARSING_ERROR', originalStatus: 404` instead of `status: 404`; updated both `countriesEndpoints.ts` and `apiConfig.ts` to handle `originalStatus === 404` as `NOT_FOUND`, after which live verification passed cleanly.
   - No fabricated AI correction examples or testing evidence are included.
+
+## Task 07 — Premium Country Discovery Home Screen
+
+- **Date:** 2026-12-11
+- **Tool / Assistant:** Antigravity AI coding assistant
+- **Scope of Assistance:**
+  - Verified clean branch `feat/discovery-home` and inspected existing country models, RTK Query endpoints, route params, and design system primitives.
+  - Implemented `src/features/countries/countryFormatters.ts`, reusable `src/features/countries/CountryCard.tsx`, `src/features/countries/CountryCardSkeleton.tsx`, and production `src/features/countries/DiscoverScreen.tsx` using virtualized `FlatList` and `useGetCountriesQuery()`.
+  - Wired `DiscoverScreen` into `src/app/(app)/(tabs)/index.tsx` and retired `DiscoverScreenShell.tsx`.
+  - Ran `npm run typecheck`, `npm run lint`, `npx expo-doctor`, `npx expo install --check`, `git diff --check`, executable formatter/live-count checks, and Expo Web bundling + SSR hydration padding verification.
+  - Updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
+- **Actual Corrections / Adjustments During Task 07:**
+  - `npm run typecheck` flagged `ListEmptyComponent` in `DiscoverScreen.tsx` returning `null` instead of `undefined` under React Native 0.88 types; changed the fallback return to `undefined` and memoized `ItemSeparatorComponent` with `useCallback`, after which TypeScript and ESLint passed cleanly.
+  - When user browser testing of Discover reported a `Network error`, inspected the redirect chain with `redirect: 'manual'` and discovered that `https://www.apicountries.com/countries` issued a `301` redirect to `https://countries.dev/countries` without `Access-Control-Allow-Origin` on the redirect response (which Node `fetch` followed silently in Task 06 but browsers block under CORS). Updated `COUNTRIES_API_BASE_URL` in `src/services/api/apiConfig.ts` to `https://countries.dev` directly and re-verified live RTK Query endpoints, `typecheck`, `lint`, `expo-doctor`, and `expo install --check`.
+  - When user screenshots revealed the 250th card (Zimbabwe) expanding across the full 3-column desktop row and Afghanistan (`AFG`) showing its fallback placeholder, inspected all 250 flag URLs and confirmed `AFG` was the only Wikimedia-hosted flag (PNG thumbnail returned HTTP `400` while SVG returned HTTP `200 image/svg+xml`). Fixed incomplete grid rows using `buildCountryGridItems` non-interactive spacer slots in `DiscoverScreen.tsx` (verified for list sizes `1`, `2`, `3`, `4`, `5`, and `250`) and switched `CountryCard.tsx` to already-installed `expo-image` with `contentFit="contain"`, neutral padded container, ordered `[svgUrl, url]` provider fallback, and key-based error state reset.
+  - When physical smartphone testing revealed horizontal right-half clipping on both Discover and Favourites bottom tab icons, inspected `node_modules/expo-router/build/react-navigation/bottom-tabs/views/TabBarIcon.js` and confirmed React Navigation's `24px`–`31px` icon wrapper constrained `TabIcon`'s `paddingHorizontal: 14` pill on native Yoga layout. Fixed in `src/app/(app)/(tabs)/_layout.tsx` by setting `tabBarIconStyle: { width: 56, height: 30 }` and explicit centered `iconPill` dimensions (`width: 52, height: 28`).
+  - No fabricated AI correction examples or testing evidence are included.

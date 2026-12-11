@@ -1,5 +1,5 @@
-import { DiscoverScreenShell } from '@/features/countries/DiscoverScreenShell';
+import { DiscoverScreen } from '@/features/countries/DiscoverScreen';
 
 export default function DiscoverRoute() {
-  return <DiscoverScreenShell />;
+  return <DiscoverScreen />;
 }

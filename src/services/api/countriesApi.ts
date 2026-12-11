@@ -3,7 +3,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { API_REQUEST_TIMEOUT_MS, COUNTRIES_API_BASE_URL } from '@/services/api/apiConfig';
 
 /**
- * Dedicated RTK Query API service for public country data (APICountries).
+ * Dedicated RTK Query API service for public country data (countries.dev).
  *
  * Intentionally separated from `authApi`: this baseQuery never reads session
  * tokens and never attaches `Authorization` headers, preventing credential
