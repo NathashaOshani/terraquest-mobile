@@ -33,6 +33,9 @@ import { shareCountrySummary } from '@/features/countries/shareCountry';
 import { FavouriteButton } from '@/features/favourites/FavouriteButton';
 import { selectFavouritesStorageError } from '@/features/favourites/favouritesSlice';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
+import { DestinationGallery } from '@/features/media/DestinationGallery';
+import { DestinationImage } from '@/features/media/DestinationImage';
+import { getDestinationGallery } from '@/features/media/destinationMediaHelpers';
 import { recordRecentlyViewed } from '@/features/recently-viewed/recentlyViewedSlice';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { normalizeApiError } from '@/services/api/apiConfig';
@@ -162,6 +165,10 @@ export function CountryDetailsScreen({ rawId }: CountryDetailsScreenProps) {
     tone: 'success' | 'warning';
     text: string;
   } | null>(null);
+  const [selectedPhotoState, setSelectedPhotoState] = useState<{
+    code: CountryCode | null;
+    index: number;
+  }>({ code: null, index: 0 });
 
   const {
     data,
@@ -196,6 +203,14 @@ export function CountryDetailsScreen({ rawId }: CountryDetailsScreenProps) {
     }
     return selectRelatedCountries(allCountries, country.code, country.region, 4);
   }, [allCountries, country]);
+
+  const destinationPhotos = useMemo(
+    () => (country ? getDestinationGallery(country.code) : []),
+    [country],
+  );
+  const activePhotoIndex =
+    country && selectedPhotoState.code === country.code ? selectedPhotoState.index : 0;
+  const activePhoto = destinationPhotos[activePhotoIndex] ?? destinationPhotos[0] ?? null;
 
   const handleGoBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -422,23 +437,45 @@ export function CountryDetailsScreen({ rawId }: CountryDetailsScreenProps) {
                 </AppCard>
               ) : null}
 
-              {/* B. Country Hero Section */}
+              {/* B. Country Hero Section (Photographic when verified media exists, polished flag hero otherwise) */}
               <AppCard padding="lg" elevation="md">
-                <View style={[isDesktop && styles.desktopHeroRow, { gap: theme.spacing.lg }]}>
-                  <View
-                    style={[
-                      styles.heroFlagFrame,
-                      isDesktop && styles.desktopHeroFlag,
-                      {
-                        backgroundColor: theme.colors.surfaceSubtle,
-                        borderColor: theme.colors.border,
-                        borderRadius: theme.radius.md,
-                        padding: theme.spacing.md,
-                      },
-                    ]}
-                  >
-                    <CountryFlagImage flag={country.flag} code={country.code} />
+                {activePhoto ? (
+                  <View style={{ gap: theme.spacing.md, marginBottom: theme.spacing.lg }}>
+                    <DestinationImage
+                      photo={activePhoto}
+                      fallbackFlag={country.flag}
+                      fallbackCode={country.code}
+                      height={isWide ? 280 : 216}
+                      borderRadius={theme.radius.md}
+                      showFlagBadge
+                    />
+                    <DestinationGallery
+                      photos={destinationPhotos}
+                      selectedIndex={activePhotoIndex}
+                      onSelectIndex={(index) =>
+                        setSelectedPhotoState({ code: country.code, index })
+                      }
+                    />
                   </View>
+                ) : null}
+
+                <View style={[isDesktop && !activePhoto && styles.desktopHeroRow, { gap: theme.spacing.lg }]}>
+                  {!activePhoto ? (
+                    <View
+                      style={[
+                        styles.heroFlagFrame,
+                        isDesktop && styles.desktopHeroFlag,
+                        {
+                          backgroundColor: theme.colors.surfaceSubtle,
+                          borderColor: theme.colors.border,
+                          borderRadius: theme.radius.md,
+                          padding: theme.spacing.md,
+                        },
+                      ]}
+                    >
+                      <CountryFlagImage flag={country.flag} code={country.code} />
+                    </View>
+                  ) : null}
 
                   <View style={[styles.flexShrink, styles.heroCopy, { gap: theme.spacing.sm }]}>
                     <View style={[styles.pillRow, { gap: theme.spacing.xs }]}>

@@ -1,38 +1,26 @@
 # TerraQuest — Project Status
 
 **Last Updated:** 2026-12-11
-**Current Phase:** Task 12 — Persistent Dark Mode & Appearance Settings (Complete; awaiting manual desktop localhost & physical smartphone Expo Go verification and Git commit)
-**Current Branch:** `feat/dark-mode`
+**Current Phase:** Task 12B + Global Photography Extension (Complete; all static, Expo CLI, media & SSR checks PASS; ready for manual browser/smartphone review, Git commit, and Task 13)
+**Current Branch:** `feat/premium-visual-navigation`
 
 ## Completed Tasks
 
-- **Task 01 — Project Initialization (Verified & Closed)**
-- **Task 02 — Project Architecture & Premium UI Design System (Approved & Closed)**
-- **Task 03 — Redux Toolkit, RTK Query & Storage Architecture (Verified & Closed)**
-- **Task 04 — Production Navigation Architecture (Verified & Closed)**
-- **Task 05 — Premium Authentication Experience & Secure Session Management (Verified & Closed)**
-- **Task 06 — Production Country API Integration (Verified & Closed)**
-- **Task 07 — Premium Country Discovery Home Screen (Verified & Closed)**
-- **Task 08 — Premium Country Details Experience (Verified & Closed)**
-- **Task 09 — Advanced Favourites & Personal Collection (Verified & Closed)**
-- **Task 10 — Advanced Smart Search & Filters (Verified & Closed)**
-- **Task 11 — Premium App Experience & Personalization (Verified & Closed)**
-- **Task 12 — Persistent Dark Mode & Appearance Settings (Complete — Bonus Feature)**
-  - Refined layered dark semantic palette in `src/theme/tokens.ts` (`#101B19` background, `#182A26` surface, `#203630` surfaceSubtle, `#EFF8F2` textPrimary, `#ABC4B8` textSecondary, `#69C6A0` primary, `#0B231F` onPrimary).
-  - Created `src/theme/appearanceTypes.ts` (`AppearancePreference`, `ResolvedAppearance`, `resolveAppearance`) and versioned device-level storage `src/services/storage/appearancePersistence.ts` (`terraquest:appearance:v1:app`) with runtime validation and safe fallback to `'system'`.
-  - Created `src/features/appearance/appearanceSlice.ts` and `appearancePersistenceMiddleware.ts` (FIFO write queue for rapid switching, monotonic revision stale-hydration guard, explicit `storageError` reporting, preserved across logout) and registered them in `src/store/store.ts`.
-  - Upgraded `src/theme/useAppTheme.ts` with `useSyncExternalStore` SSR hydration safety + Redux preference + `useColorScheme()` System mode resolution.
-  - Updated `src/app/_layout.tsx`, `src/app/(auth)/_layout.tsx`, and `src/app/(app)/_layout.tsx` to hydrate appearance alongside auth/onboarding, theme Stack/SafeArea backgrounds and `StatusBar` style, and keep existing bottom-tab styling intact.
-  - Fixed Dark Mode selected-state contrast in `FavouriteButton.tsx` and `ExploreByRegionSection.tsx` (avoiding mint-on-mint icons/labels).
-  - Created accessible `AppearanceSettingsCard.tsx` (`Light`, `Dark`, `System` radio controls, `>=48dp` touch targets) and integrated it into `ProfileScreen.tsx`.
+- **Task 01–12:** Complete and integrated into `develop`.
+- **Task 12B & Global Photography Extension (Complete)**
+  - **Tier 1 Local Photography (`assets/travel/`):** `20` optimized local Wikimedia Commons JPEGs (`3.57 MB` total) — `16` curated countries + `4` editorial scenes for Welcome & Onboarding (4 countries also include a second verified gallery angle).
+  - **Tier 2 Global Remote Manifest (`src/features/media/destinationMediaManifest.ts`):** `212` additional countries & territories discovered via authoritative Wikidata ISO 3166-1 alpha-3 (`wdt:P298`) -> capital/entity associations and individually license-verified on Wikimedia Commons (CC0 / Public Domain / CC BY / CC BY-SA, 640px landscape JPEG thumbnails, `0 MB` added bundle size).
+  - **Total Verified Coverage:** **228 / 250 countries & territories (91.2%)** across all 6 catalog regions (Africa `58/60`, Americas `53/57`, Asia `45/50`, Europe `47/53`, Oceania `23/27`, Antarctic `2/3`); remaining `22` territories use the verified flag fallback (`CountryFlagImage`).
+  - **Hybrid Media Helpers & Photographic Region Cards:** Updated `destinationMediaHelpers.ts` (ordered Local -> Remote -> Flag -> Neutral fallback + `getRegionRepresentativePhoto`) and upgraded `ExploreByRegionSection.tsx` with compact photographic cards for all 6 regions (`Africa`, `Americas`, `Asia`, `Europe`, `Oceania`, `Antarctic`).
+  - **Four-Tab Navigation & Dedicated Sticky Search:** Four tabs (`Discover`, `Search`, `Favourites`, `Profile`), dedicated `SearchScreen.tsx` with sticky `SearchBar` outside the virtualized `FlatList`, collapsible advanced filters, and validated `region` route handoff from Discover.
+  - **Documentation:** Updated `docs/IMAGE_CREDITS.md` with all 232 verified media records, plus `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
   - Added zero new dependencies.
 
-## Pending & Deferred Tasks
+## Pending Tasks
 
-- **Manual Desktop Web (`http://localhost:8082`) & Physical Smartphone (`--go --tunnel --port 8081`) Verification (Task 12):** Verify Light, Dark, and System mode switching across Profile, Discover, Country Details, Favourites, Login, Welcome, and Onboarding; verify System mode tracks OS appearance changes; verify preference persists across app restart and logout; and verify responsive layouts (`320px`, `375px`, `390px`, `768px`, `1280px`) in both modes.
-- **Deferred Premium Visual & Navigation Enhancements:** Real-world travel photography, photographic destination galleries, Sticky Search Bar, dedicated Search tab, collapsible advanced filters, and four-tab navigation.
+- **Manual Desktop Web (`http://localhost:8082`) & Physical Smartphone (`--go --tunnel --port 8081`) Verification (Task 12B):** Verify photographic Welcome/Onboarding, 4-tab bar at `320px`, sticky Search & collapsible filters, Discover -> Search region handoff, photographic cards/region tiles/Details + flag fallbacks, Favourites, Profile, and Light/Dark/System appearance.
 - **Task 13:** Formal Jest unit test suite.
-- **Task 14:** Full physical mobile device end-to-end testing sign-off.
+- **Task 14–15:** Physical mobile sign-off and final submission preparation.
 
 ## Verification Results
 
@@ -40,17 +28,15 @@
 | --- | --- | --- | --- |
 | TypeScript (`npm run typecheck`) | Static check | **PASS** | `TSC_EXIT: 0` (0 errors) |
 | ESLint (`npm run lint`) | Static check | **PASS** | `LINT_EXIT: 0` (0 errors, 0 warnings) |
-| Expo Doctor (`npx expo-doctor`) | Expo check | **PASS** | `20/20 checks passed` |
-| Dependency Compatibility (`npx expo install --check`) | Expo check | **PASS** | `Dependencies are up to date` |
+| Expo Doctor (`npx expo-doctor`) | Expo check | **PASS** | `20/20 checks passed` (`DOCTOR_EXIT: 0`) |
+| Dependency Compatibility (`npx expo install --check`) | Expo check | **PASS** | `Dependencies are up to date` (`INSTALL_CHECK_EXIT: 0`) |
 | Git Diff Check (`git diff --check`) | Git hygiene | **PASS** | `DIFF_CHECK_EXIT: 0` |
-| Scratch `.js` Cleanliness (`src/`) | Hygiene | **PASS** | `0` accidental `.js` files in `src/` |
-| Missing/Valid/Invalid Preference, System Resolution, Rapid Switching FIFO Order, Simulated Restart, Stale Hydration Guard, Read/Write Failures, Collection Preservation & Logout Retention | Executable Node (`verify-task12.cjs`) | **PASS** | `7/7` assertion suites passed (`VERIFY_T12_EXIT: 0`) |
-| Expo Web Bundling & SSR Protection (`localhost:8088`) | Expo Web server + HTTP probe | **PASS** | `ROOT: 200`, `LOGIN: 200`, `PROFILE: 200`, `LEAKED_PROFILE: False`, `SSR16: True` |
+| Global Media Manifest, Licensing, Live HTTP 200 Spot-Check (5 Regions) & Lookup Benchmark | Executable Node (`E:\DevCache\temp\verify-global-media.cjs`) | **PASS** | `228/250` (`91.2%`), `20` local (`3.57 MB`) + `212` remote, 5/5 live HTTP `200`, `10,000` lookups in `0.694 ms` |
+| Expo Web `--clear` SSR & Protected Route Probe (`localhost:8091`) | Expo Web SSR | **PASS** | All 7 routes (`/`, `/welcome`, `/onboarding`, `/login`, `/search`, `/favourites`, `/profile`) HTTP `200`, `LEAKED: False`, `SSR16: True` |
 | Interactive Desktop Browser (`localhost:8082`) & Physical Smartphone (Expo Go) Verification | Manual testing | **PENDING** | Pending manual user verification |
 | Formal Jest Unit Test Suite | Automated tests | **PENDING** | Scheduled for Task 13 |
 
 ## Known Limitations
 
-- **Expo Go Android System Navigation Bar:** Fine-grained Android system navigation bar button-tint customization requires native build tooling outside Expo Go; TerraQuest avoids introducing a custom development build solely for Task 12.
-- **Web Reload Session Model:** Under memory-only web tokens, reloading requires signing in again, while the chosen appearance preference persists in AsyncStorage across reloads and logouts.
-- **Manual Browser & Expo Go E2E Verification Pending:** Interactive testing on `localhost:8082` and physical smartphone via Expo Go remains pending manual user verification.
+- **22 Territories Without Verified Photographs:** 22 small territories/records (8.8% of the 250-country catalog) did not have a verified non-flag/non-map landscape JPEG on Wikidata/Commons and cleanly render their verified country flag via `CountryFlagImage`.
+- **Remote Thumbnail Network Dependency:** Tier 2 remote thumbnails (`212` countries) require network connectivity on first view and are then cached via `expo-image` (`memory-disk`); if offline or a remote request fails, `DestinationImage` automatically falls back to `CountryFlagImage`.

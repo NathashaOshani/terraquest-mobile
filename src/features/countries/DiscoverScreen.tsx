@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
@@ -9,7 +9,6 @@ import { AppIcon } from '@/components/ui/AppIcon';
 import { AppText } from '@/components/ui/AppText';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { logoutSession } from '@/features/auth/authSessionManager';
 import { selectAuthUser } from '@/features/auth/authSlice';
 import { useGetCountriesQuery } from '@/features/countries/countriesEndpoints';
 import { CountryCard } from '@/features/countries/CountryCard';
@@ -29,7 +28,6 @@ import {
 } from '@/features/countries/discoverHelpers';
 import { ExploreByRegionSection } from '@/features/countries/ExploreByRegionSection';
 import { FavouriteButton } from '@/features/favourites/FavouriteButton';
-import { selectFavouriteCount } from '@/features/favourites/favouritesSlice';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
 import { resolveRecentlyViewedCountries } from '@/features/recently-viewed/recentlyViewedHelpers';
 import { RecentlyViewedSection } from '@/features/recently-viewed/RecentlyViewedSection';
@@ -38,11 +36,7 @@ import {
   selectRecentlyViewedIds,
   selectRecentlyViewedStorageError,
 } from '@/features/recently-viewed/recentlyViewedSlice';
-import { RecentSearches } from '@/features/search/RecentSearches';
-import { SearchBar } from '@/features/search/SearchBar';
-import { SearchFilters } from '@/features/search/SearchFilterBar';
-import { SearchSuggestions } from '@/features/search/SearchSuggestions';
-import { useCountrySearch } from '@/features/search/useCountrySearch';
+import type { RegionFilter } from '@/features/search/searchTypes';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { normalizeApiError } from '@/services/api/apiConfig';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -53,16 +47,12 @@ export function DiscoverScreen() {
   const dispatch = useAppDispatch();
   const theme = useAppTheme();
   const user = useAppSelector(selectAuthUser);
-  const savedCount = useAppSelector(selectFavouriteCount);
   const recentlyViewedIds = useAppSelector(selectRecentlyViewedIds);
   const recentlyViewedStorageError = useAppSelector(selectRecentlyViewedStorageError);
   const { isSmallMobile, isTablet, isDesktop } = useResponsiveLayout();
   const isWide = isTablet || isDesktop;
 
   const lastSurpriseCodeRef = useRef<CountryCode | null>(null);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [logoutWarning, setLogoutWarning] = useState<string | null>(null);
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   const { data, isLoading, isFetching, isError, isSuccess, error, refetch } =
     useGetCountriesQuery();
@@ -75,37 +65,12 @@ export function DiscoverScreen() {
   const hasRefreshError = isError && hasCachedCountries;
   const isGenuineEmptyCatalog = isSuccess && !hasCachedCountries && !isFetching;
 
-  const {
-    inputQuery,
-    setInputQuery,
-    isDebouncing,
-    region,
-    setRegion,
-    savedOnly,
-    setSavedOnly,
-    sortBy,
-    setSortBy,
-    availableRegions,
-    countriesResult,
-    suggestions,
-    recentSearches,
-    historyStorageError,
-    recordRecentSearch,
-    clearRecentSearches,
-    clearSearch,
-    resetAllFilters,
-    hasActiveQuery,
-    hasDebouncedQuery,
-    hasActiveFilters,
-  } = useCountrySearch(allCountries);
-
   const numColumns = isDesktop ? 3 : isTablet ? 2 : 1;
   const gridItems = useMemo(
-    () => buildCountryGridItems(countriesResult, numColumns),
-    [countriesResult, numColumns],
+    () => buildCountryGridItems(allCountries, numColumns),
+    [allCountries, numColumns],
   );
   const regionCount = useMemo(() => getDistinctRegionCount(allCountries), [allCountries]);
-  const isNoSearchMatches = hasCachedCountries && countriesResult.length === 0;
 
   const destinationOfTheDay = useMemo(
     () => selectDestinationOfTheDay(allCountries),
@@ -121,26 +86,7 @@ export function DiscoverScreen() {
   );
 
   const firstName = user?.firstName?.trim() || user?.username || 'Explorer';
-  const displayName = user
-    ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username
-    : 'Explorer';
   const userInitials = getUserInitials(user?.firstName, user?.lastName, user?.username);
-
-  const handleLogout = useCallback(async () => {
-    if (isLoggingOut) {
-      return;
-    }
-    setIsLoggingOut(true);
-    setLogoutWarning(null);
-    try {
-      const result = await logoutSession(dispatch);
-      if (!result.ok) {
-        setLogoutWarning(result.message);
-      }
-    } finally {
-      setIsLoggingOut(false);
-    }
-  }, [dispatch, isLoggingOut]);
 
   const handleOpenCountry = useCallback(
     (code: CountryCode) => {
@@ -152,9 +98,22 @@ export function DiscoverScreen() {
     [router],
   );
 
-  const handleOpenProfile = useCallback(() => {
-    router.push('/(app)/profile');
+  const handleOpenSearch = useCallback(() => {
+    router.navigate('/(app)/(tabs)/search');
   }, [router]);
+
+  const handleExploreRegion = useCallback(
+    (selectedRegion: RegionFilter) => {
+      router.navigate({
+        pathname: '/(app)/(tabs)/search',
+        params: {
+          region: selectedRegion,
+          req: String(Date.now()),
+        },
+      });
+    },
+    [router],
+  );
 
   const handleSurpriseMe = useCallback(() => {
     const picked = selectSurpriseCountry(allCountries, lastSurpriseCodeRef.current);
@@ -168,30 +127,6 @@ export function DiscoverScreen() {
   const handleClearRecentlyViewed = useCallback(() => {
     dispatch(clearRecentlyViewed());
   }, [dispatch]);
-
-  const handleSelectSuggestion = useCallback(
-    (code: CountryCode, countryName: string) => {
-      recordRecentSearch(countryName);
-      setIsSearchFocused(false);
-      handleOpenCountry(code);
-    },
-    [handleOpenCountry, recordRecentSearch],
-  );
-
-  const handleSubmitSearch = useCallback(() => {
-    if (inputQuery.trim().length > 0) {
-      recordRecentSearch(inputQuery);
-    }
-    setIsSearchFocused(false);
-  }, [inputQuery, recordRecentSearch]);
-
-  const handleSelectRecentSearch = useCallback(
-    (term: string) => {
-      setInputQuery(term);
-      recordRecentSearch(term);
-    },
-    [recordRecentSearch, setInputQuery],
-  );
 
   const handleRefresh = useCallback(() => {
     void refetch();
@@ -233,147 +168,111 @@ export function DiscoverScreen() {
     [theme.spacing.md],
   );
 
-  const showSuggestions = isSearchFocused && suggestions.length > 0 && hasDebouncedQuery;
-
   const listHeader = useMemo(() => {
     const errorInfo = hasRefreshError ? normalizeApiError(error) : null;
 
-    const resultsSubtitle = isInitialLoading
-      ? 'Fetching live destination catalog...'
-      : isInitialError
-        ? 'Unable to load destinations'
-        : hasActiveFilters
-          ? `Showing ${countriesResult.length} of ${allCountries.length} destinations`
-          : `${allCountries.length} destinations · Alphabetical`;
-
     return (
       <View style={[styles.headerStack, { gap: theme.spacing.md, marginBottom: theme.spacing.md }]}>
-        {/* A. Application Header with Personalized Greeting & Profile Entry */}
-        <AppCard padding="md" elevation="sm">
-          <View style={[styles.userHeaderRow, { gap: theme.spacing.sm }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Open profile for ${displayName}`}
-              onPress={handleOpenProfile}
-              style={({ pressed }) => [
-                styles.brandCluster,
-                styles.profileEntryButton,
+        {/* A. Compact Editorial Header & Personalized Greeting */}
+        <View style={[styles.topGreetingRow, { gap: theme.spacing.sm }]}>
+          <View style={[styles.brandCluster, { gap: theme.spacing.sm }]}>
+            <View
+              style={[
+                styles.brandBadge,
                 {
-                  gap: theme.spacing.sm,
-                  opacity: pressed ? 0.8 : 1,
+                  backgroundColor: theme.brand.primary,
+                  borderRadius: theme.radius.md,
                 },
               ]}
             >
-              <View
-                style={[
-                  styles.brandBadge,
-                  {
-                    backgroundColor: theme.brand.primary,
-                    borderRadius: theme.radius.md,
-                  },
-                ]}
-              >
-                <AppIcon name="compass" size="md" color={theme.brand.accent} />
-              </View>
-              <View style={styles.flexShrink}>
-                <AppText variant="overline" tone="accent">
-                  TerraQuest
-                </AppText>
-                <View style={[styles.userNameRow, { gap: theme.spacing.xs }]}>
-                  <View
-                    style={[
-                      styles.initialsAvatar,
-                      {
-                        backgroundColor: theme.colors.primarySoft,
-                        borderColor: theme.colors.border,
-                        borderRadius: theme.radius.pill,
-                      },
-                    ]}
-                  >
-                    <AppText variant="overline" tone="accent">
-                      {userInitials}
-                    </AppText>
-                  </View>
-                  <AppText variant="h3" numberOfLines={1} style={styles.flexShrink}>
-                    Welcome back, {firstName}
-                  </AppText>
-                </View>
-              </View>
-            </Pressable>
-
-            <View style={[styles.headerActionsRow, { gap: theme.spacing.xs }]}>
-              <AppButton
-                label="Profile"
-                variant="secondary"
-                leadingIcon="user"
-                accessibilityLabel="Open account profile"
-                onPress={handleOpenProfile}
-              />
-              <AppButton
-                label={isLoggingOut ? 'Signing out...' : 'Sign out'}
-                variant="ghost"
-                leadingIcon="log-out"
-                loading={isLoggingOut}
-                disabled={isLoggingOut}
-                accessibilityLabel="Sign out of TerraQuest"
-                onPress={() => void handleLogout()}
-              />
+              <AppIcon name="compass" size="md" color={theme.brand.accent} />
+            </View>
+            <View style={styles.flexShrink}>
+              <AppText variant="overline" tone="accent">
+                TerraQuest
+              </AppText>
+              <AppText variant={isSmallMobile ? 'h2' : 'h1'} numberOfLines={1}>
+                Welcome back, {firstName}
+              </AppText>
             </View>
           </View>
-        </AppCard>
 
-        {logoutWarning ? (
-          <AppCard
-            padding="sm"
-            elevation="none"
-            style={{
-              backgroundColor: theme.colors.warningSurface,
-              borderColor: theme.brand.secondaryAccent,
-            }}
+          <View
+            style={[
+              styles.initialsAvatar,
+              {
+                backgroundColor: theme.colors.primarySoft,
+                borderColor: theme.colors.border,
+                borderRadius: theme.radius.pill,
+              },
+            ]}
+            accessibilityLabel={`Signed in as ${firstName}`}
           >
-            <AppText variant="caption" tone="warning" accessibilityRole="alert">
-              {logoutWarning}
+            <AppText variant="label" tone="accent">
+              {userInitials}
             </AppText>
-          </AppCard>
-        ) : null}
+          </View>
+        </View>
 
-        {/* B. Compact Discovery Hero & Dynamic Summary */}
+        {/* B. Prominent Search Entry Point (navigates to dedicated Search tab) */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Search countries, capitals or ISO codes. Opens the Search tab."
+          onPress={handleOpenSearch}
+          style={({ pressed }) => [
+            styles.searchPrompt,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.borderStrong,
+              borderRadius: theme.radius.lg,
+              paddingHorizontal: theme.spacing.md,
+              paddingVertical: theme.spacing.sm,
+              opacity: pressed ? 0.88 : 1,
+            },
+          ]}
+        >
+          <AppIcon name="search" size="md" color={theme.colors.accentText} />
+          <View style={styles.flexShrink}>
+            <AppText variant="body" tone="secondary" numberOfLines={1}>
+              Search country, capital or code...
+            </AppText>
+          </View>
+          <View
+            style={[
+              styles.searchPromptBadge,
+              {
+                backgroundColor: theme.colors.primarySoft,
+                borderRadius: theme.radius.pill,
+              },
+            ]}
+          >
+            <AppIcon name="sliders" size="xs" color={theme.colors.accentText} />
+          </View>
+        </Pressable>
+
+        {/* C. Compact Live Catalog Banner */}
         <View
           style={[
             styles.heroCard,
             {
               backgroundColor: theme.brand.primary,
+              borderColor: theme.colors.border,
               borderRadius: theme.radius.xl,
               padding: isSmallMobile ? theme.spacing.md : theme.spacing.lg,
-              gap: theme.spacing.md,
+              gap: theme.spacing.sm,
             },
           ]}
         >
-          <View style={{ gap: theme.spacing.xxs + 2 }}>
-            <AppText variant="overline" style={{ color: theme.brand.secondaryAccent }}>
-              Discover Beyond Borders
-            </AppText>
-            <AppText variant={isSmallMobile ? 'h1' : 'display'} style={{ color: '#FFFFFF' }}>
-              A world waiting to be discovered.
-            </AppText>
-            <AppText variant="body" style={{ color: '#D3ECE2' }}>
-              Explore countries, cultures and new horizons.
-            </AppText>
-          </View>
-
-          <View
-            style={[
-              styles.summaryRow,
-              {
-                borderTopColor: 'rgba(105, 198, 160, 0.25)',
-                paddingTop: theme.spacing.sm,
-                gap: theme.spacing.md,
-              },
-            ]}
-          >
+          <AppText variant="overline" style={{ color: theme.brand.secondaryAccent }}>
+            Discover Beyond Borders
+          </AppText>
+          <AppText variant={isSmallMobile ? 'h2' : 'h1'} style={{ color: '#FFFFFF' }}>
+            Where will your next journey take you?
+          </AppText>
+          <View style={[styles.summaryRow, { gap: theme.spacing.md }]}>
             <View style={[styles.summaryStat, { gap: theme.spacing.xs }]}>
               <AppIcon name="globe" size="sm" color={theme.brand.accent} />
-              <AppText variant="label" style={{ color: '#FFFFFF' }}>
+              <AppText variant="caption" style={{ color: '#E8F4EE', fontWeight: '600' }}>
                 {isInitialLoading
                   ? 'Loading...'
                   : hasCachedCountries
@@ -381,10 +280,9 @@ export function DiscoverScreen() {
                     : '— Destinations'}
               </AppText>
             </View>
-
             <View style={[styles.summaryStat, { gap: theme.spacing.xs }]}>
               <AppIcon name="map" size="sm" color={theme.brand.secondaryAccent} />
-              <AppText variant="label" style={{ color: '#FFFFFF' }}>
+              <AppText variant="caption" style={{ color: '#E8F4EE', fontWeight: '600' }}>
                 {isInitialLoading
                   ? 'Loading...'
                   : hasCachedCountries
@@ -395,55 +293,8 @@ export function DiscoverScreen() {
           </View>
         </View>
 
-        {/* C. Smart Search & Filters Panel */}
-        <AppCard padding={isSmallMobile ? 'sm' : 'md'} elevation="sm">
-          <View style={{ gap: theme.spacing.md }}>
-            <SearchBar
-              value={inputQuery}
-              onChangeText={setInputQuery}
-              onClear={clearSearch}
-              onSubmit={handleSubmitSearch}
-              onFocusChange={setIsSearchFocused}
-              isDebouncing={isDebouncing}
-              disabled={isInitialLoading}
-            />
-
-            {showSuggestions ? (
-              <SearchSuggestions
-                suggestions={suggestions}
-                onSelectSuggestion={handleSelectSuggestion}
-              />
-            ) : null}
-
-            {!hasActiveQuery ? (
-              <RecentSearches
-                items={recentSearches}
-                onSelectTerm={handleSelectRecentSearch}
-                onClearHistory={clearRecentSearches}
-                storageError={historyStorageError}
-              />
-            ) : null}
-
-            {hasCachedCountries ? (
-              <SearchFilters
-                availableRegions={availableRegions}
-                selectedRegion={region}
-                onSelectRegion={setRegion}
-                savedOnly={savedOnly}
-                onToggleSavedOnly={() => setSavedOnly((prev) => !prev)}
-                savedCount={savedCount}
-                sortBy={sortBy}
-                onSelectSort={setSortBy}
-                hasActiveQuery={hasDebouncedQuery}
-                hasActiveFilters={hasActiveFilters}
-                onResetAll={resetAllFilters}
-              />
-            ) : null}
-          </View>
-        </AppCard>
-
-        {/* D. Curated Discovery Sections (hidden when active search/filters are applied; placed below SearchBar to avoid layout shift) */}
-        {!hasActiveFilters && hasCachedCountries && destinationOfTheDay ? (
+        {/* D. Photographic Destination of the Day + Surprise Me */}
+        {hasCachedCountries && destinationOfTheDay ? (
           <DestinationOfTheDayCard
             country={destinationOfTheDay}
             onOpenDetails={handleOpenCountry}
@@ -452,15 +303,17 @@ export function DiscoverScreen() {
           />
         ) : null}
 
-        {!hasActiveFilters && hasCachedCountries && regionExploreItems.length > 0 ? (
+        {/* E. Explore by Region (navigates to Search tab with region pre-applied) */}
+        {hasCachedCountries && regionExploreItems.length > 0 ? (
           <ExploreByRegionSection
             items={regionExploreItems}
-            selectedRegion={region}
-            onSelectRegion={setRegion}
+            selectedRegion="ALL"
+            onSelectRegion={handleExploreRegion}
           />
         ) : null}
 
-        {!hasActiveFilters && hasCachedCountries ? (
+        {/* F. Recently Viewed Destinations */}
+        {hasCachedCountries ? (
           <RecentlyViewedSection
             countries={recentlyViewedCountries}
             onSelectCountry={handleOpenCountry}
@@ -508,14 +361,16 @@ export function DiscoverScreen() {
           </AppCard>
         ) : null}
 
-        {/* D. Country List Section Heading */}
+        {/* G. Browse All Destinations Heading */}
         <View style={[styles.sectionHeaderRow, { gap: theme.spacing.sm }]}>
           <View style={styles.flexShrink}>
-            <AppText variant="h2">
-              {hasActiveFilters ? 'Matching destinations' : 'Explore countries'}
-            </AppText>
+            <AppText variant="h2">Browse all destinations</AppText>
             <AppText variant="caption" tone="secondary">
-              {resultsSubtitle}
+              {isInitialLoading
+                ? 'Fetching live destination catalog...'
+                : isInitialError
+                  ? 'Unable to load destinations'
+                  : `${allCountries.length} countries · Alphabetical`}
             </AppText>
           </View>
 
@@ -533,54 +388,26 @@ export function DiscoverScreen() {
     );
   }, [
     allCountries.length,
-    availableRegions,
-    clearRecentSearches,
-    clearSearch,
-    countriesResult.length,
     destinationOfTheDay,
-    displayName,
     error,
     firstName,
     handleClearRecentlyViewed,
-    handleLogout,
+    handleExploreRegion,
     handleOpenCountry,
-    handleOpenProfile,
+    handleOpenSearch,
     handleRefresh,
-    handleSelectRecentSearch,
-    handleSelectSuggestion,
-    handleSubmitSearch,
     handleSurpriseMe,
-    hasActiveFilters,
-    hasActiveQuery,
     hasCachedCountries,
-    hasDebouncedQuery,
     hasRefreshError,
-    historyStorageError,
-    inputQuery,
     isBackgroundRefreshing,
-    isDebouncing,
     isInitialError,
     isInitialLoading,
-    isLoggingOut,
     isSmallMobile,
     isWide,
-    logoutWarning,
-    recentSearches,
     recentlyViewedCountries,
     recentlyViewedStorageError,
-    region,
     regionCount,
     regionExploreItems,
-    resetAllFilters,
-    savedCount,
-    savedOnly,
-    setInputQuery,
-    setRegion,
-    setSavedOnly,
-    setSortBy,
-    showSuggestions,
-    sortBy,
-    suggestions,
     theme,
     userInitials,
   ]);
@@ -618,38 +445,8 @@ export function DiscoverScreen() {
       );
     }
 
-    if (isNoSearchMatches) {
-      const description =
-        savedOnly && savedCount === 0
-          ? 'You have not saved any countries yet. Turn off "Saved only" or tap the heart icon on destinations to build your collection.'
-          : 'Try another country name, capital city or adjust your filters.';
-
-      return (
-        <AppCard padding="lg" elevation="sm">
-          <EmptyState
-            icon="search"
-            title="No destinations found."
-            description={description}
-            actionLabel="Reset all filters"
-            onAction={resetAllFilters}
-          />
-        </AppCard>
-      );
-    }
-
     return undefined;
-  }, [
-    error,
-    handleRefresh,
-    isGenuineEmptyCatalog,
-    isInitialError,
-    isInitialLoading,
-    isNoSearchMatches,
-    numColumns,
-    resetAllFilters,
-    savedCount,
-    savedOnly,
-  ]);
+  }, [error, handleRefresh, isGenuineEmptyCatalog, isInitialError, isInitialLoading, numColumns]);
 
   return (
     <ScreenContainer scrollable={false} edges={['top', 'left', 'right']} contentStyle={styles.screenInner}>
@@ -665,7 +462,6 @@ export function DiscoverScreen() {
         ItemSeparatorComponent={renderItemSeparator}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
-        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.listContent,
           { paddingBottom: theme.spacing.xxl },
@@ -693,75 +489,65 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   listContent: {
-    paddingTop: 16,
+    paddingTop: 14,
     flexGrow: 1,
   },
   headerStack: {
     width: '100%',
   },
-  userHeaderRow: {
+  topGreetingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    flexWrap: 'wrap',
   },
   brandCluster: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
-    minWidth: 160,
-  },
-  profileEntryButton: {
-    minHeight: 48,
-  },
-  headerActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    minWidth: 0,
   },
   brandBadge: {
     width: 40,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  userNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
+    flexShrink: 0,
   },
   initialsAvatar: {
-    width: 24,
-    height: 24,
+    width: 40,
+    height: 40,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
-  flexShrink: {
-    flex: 1,
-    minWidth: 0,
+  searchPrompt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    borderWidth: 1,
+  },
+  searchPromptBadge: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 'auto',
+    flexShrink: 0,
   },
   heroCard: {
     width: '100%',
+    borderWidth: 1,
   },
   summaryRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    borderTopWidth: StyleSheet.hairlineWidth,
+    flexWrap: 'wrap',
   },
   summaryStat: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  verticalStack: {
-    width: '100%',
-    flexDirection: 'column',
-    alignItems: 'stretch',
-  },
-  rowTextBlock: {
-    flex: 1,
-    minWidth: 220,
   },
   refreshErrorRowWide: {
     flexDirection: 'row',
@@ -769,9 +555,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     flexWrap: 'wrap',
   },
+  verticalStack: {
+    flexDirection: 'column',
+  },
+  rowTextBlock: {
+    flex: 1,
+    minWidth: 220,
+  },
   refreshErrorTextRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    minWidth: 0,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -788,5 +583,9 @@ const styles = StyleSheet.create({
   },
   singleItem: {
     width: '100%',
+  },
+  flexShrink: {
+    flexShrink: 1,
+    minWidth: 0,
   },
 });

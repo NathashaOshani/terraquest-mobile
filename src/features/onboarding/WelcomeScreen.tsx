@@ -7,8 +7,12 @@ import { AppButton } from '@/components/ui/AppButton';
 import { AppCard } from '@/components/ui/AppCard';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { AppText } from '@/components/ui/AppText';
+import { DestinationImage } from '@/features/media/DestinationImage';
+import {
+  formatAttributionLine,
+  getEditorialPhoto,
+} from '@/features/media/destinationMediaHelpers';
 import { completeOnboardingPreference } from '@/features/onboarding/onboardingSlice';
-import { TravelEditorialArtwork } from '@/features/onboarding/TravelEditorialArtwork';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useAppDispatch } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -20,6 +24,8 @@ export function WelcomeScreen() {
   const { isSmallMobile, isTablet, isDesktop } = useResponsiveLayout();
   const isWide = isTablet || isDesktop;
   const [isContinuing, setIsContinuing] = useState(false);
+
+  const heroPhoto = getEditorialPhoto('welcome');
 
   const handleGetStarted = useCallback(() => {
     router.push('/(auth)/onboarding');
@@ -47,38 +53,65 @@ export function WelcomeScreen() {
           { gap: isWide ? theme.spacing.xl : theme.spacing.lg },
         ]}
       >
+        {/* Photographic Travel Hero */}
         <View style={isWide ? styles.visualColumn : styles.fullWidth}>
-          <TravelEditorialArtwork variant="welcome" compact={isSmallMobile} />
+          <View
+            style={[
+              styles.heroFrame,
+              {
+                borderRadius: theme.radius.xl,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            <DestinationImage
+              photo={heroPhoto}
+              height={isWide ? 420 : isSmallMobile ? 240 : 300}
+              borderRadius={theme.radius.xl}
+            />
+            <View style={styles.heroScrim}>
+              <View
+                style={[
+                  styles.brandPill,
+                  {
+                    backgroundColor: 'rgba(16, 63, 56, 0.86)',
+                    borderColor: 'rgba(105, 198, 160, 0.45)',
+                    borderRadius: theme.radius.pill,
+                  },
+                ]}
+              >
+                <AppIcon name="compass" size="sm" color={theme.brand.accent} />
+                <AppText variant="overline" style={{ color: '#FFFFFF' }}>
+                  TerraQuest
+                </AppText>
+              </View>
+
+              <View style={{ gap: 4 }}>
+                <AppText variant="overline" style={{ color: theme.brand.secondaryAccent }}>
+                  Discover beyond borders.
+                </AppText>
+                <AppText variant="caption" style={{ color: '#E8F4EE' }}>
+                  {heroPhoto.location}
+                </AppText>
+              </View>
+            </View>
+          </View>
+          <AppText variant="caption" tone="muted" style={styles.creditText}>
+            {formatAttributionLine(heroPhoto.attribution)}
+          </AppText>
         </View>
 
+        {/* Editorial Copy & Actions */}
         <View style={isWide ? styles.contentColumn : styles.fullWidth}>
           <AppCard padding={isSmallMobile ? 'md' : 'lg'} elevation="sm">
             <View style={{ gap: theme.spacing.lg }}>
               <View style={{ gap: theme.spacing.sm }}>
-                <View style={[styles.brandRow, { gap: theme.spacing.xs }]}>
-                  <View
-                    style={[
-                      styles.brandBadge,
-                      {
-                        backgroundColor: theme.brand.primary,
-                        borderRadius: theme.radius.md,
-                      },
-                    ]}
-                  >
-                    <AppIcon name="compass" size="sm" color={theme.brand.accent} />
-                  </View>
-                  <View style={styles.flexShrink}>
-                    <AppText variant="h3">TerraQuest</AppText>
-                    <AppText variant="caption" tone="accent">
-                      Discover beyond borders.
-                    </AppText>
-                  </View>
-                </View>
-
+                <AppText variant="overline" tone="accent">
+                  Discover beyond borders.
+                </AppText>
                 <AppText variant={isSmallMobile ? 'h1' : 'display'}>
                   The world is yours to discover.
                 </AppText>
-
                 <AppText variant="body" tone="secondary">
                   Explore extraordinary destinations, discover new cultures and save the places you
                   love.
@@ -89,19 +122,19 @@ export function WelcomeScreen() {
                 <View style={[styles.highlightRow, { gap: theme.spacing.xs }]}>
                   <AppIcon name="globe" size="sm" color={theme.colors.accentText} />
                   <AppText variant="caption" tone="secondary" style={styles.flexShrink}>
-                    Browse verified country profiles, flags, capitals and geography.
+                    Authentic destination photography paired with live country profiles.
                   </AppText>
                 </View>
                 <View style={[styles.highlightRow, { gap: theme.spacing.xs }]}>
                   <AppIcon name="search" size="sm" color={theme.colors.accentText} />
                   <AppText variant="caption" tone="secondary" style={styles.flexShrink}>
-                    Find places fast with typo-tolerant Smart Search and region filters.
+                    Typo-tolerant Smart Search with instant region and sorting filters.
                   </AppText>
                 </View>
                 <View style={[styles.highlightRow, { gap: theme.spacing.xs }]}>
                   <AppIcon name="heart" size="sm" color={theme.colors.accentText} />
                   <AppText variant="caption" tone="secondary" style={styles.flexShrink}>
-                    Build a personal saved collection synced to your account.
+                    Save your favourite destinations in a personal collection.
                   </AppText>
                 </View>
               </View>
@@ -138,7 +171,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingVertical: 24,
+    paddingVertical: 20,
   },
   layout: {
     width: '100%',
@@ -152,25 +185,43 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   visualColumn: {
-    flex: 1,
+    flex: 1.05,
     minWidth: 0,
   },
   contentColumn: {
-    flex: 1.05,
+    flex: 1,
     minWidth: 0,
   },
   fullWidth: {
     width: '100%',
   },
-  brandRow: {
+  heroFrame: {
+    width: '100%',
+    overflow: 'hidden',
+    borderWidth: 1,
+    position: 'relative',
+  },
+  heroScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(11, 23, 21, 0.34)',
+    padding: 16,
+    justifyContent: 'space-between',
+  },
+  brandPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
   },
-  brandBadge: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
+  creditText: {
+    marginTop: 6,
   },
   highlightRow: {
     flexDirection: 'row',

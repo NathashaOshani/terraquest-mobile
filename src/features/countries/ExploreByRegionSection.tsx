@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { AppText } from '@/components/ui/AppText';
 import type { RegionExploreItem } from '@/features/countries/discoverHelpers';
+import { DestinationImage } from '@/features/media/DestinationImage';
+import { getRegionRepresentativePhoto } from '@/features/media/destinationMediaHelpers';
 import type { RegionFilter } from '@/features/search/searchTypes';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -28,13 +30,15 @@ export function ExploreByRegionSection({
       <View style={styles.headerRow}>
         <AppText variant="h3">Explore by region</AppText>
         <AppText variant="caption" tone="muted">
-          Tap a region to filter
+          Tap a region to filter in Search
         </AppText>
       </View>
 
       <View style={[styles.grid, { gap: theme.spacing.sm }]}>
         {items.map((item) => {
           const isSelected = selectedRegion === item.region;
+          const regionPhoto = getRegionRepresentativePhoto(item.region);
+
           return (
             <Pressable
               key={item.region}
@@ -45,63 +49,56 @@ export function ExploreByRegionSection({
               style={({ pressed }) => [
                 styles.tile,
                 {
-                  backgroundColor: isSelected ? theme.colors.primary : theme.colors.surface,
                   borderColor: isSelected ? theme.colors.primary : theme.colors.border,
+                  borderWidth: isSelected ? 2 : 1,
                   borderRadius: theme.radius.lg,
-                  paddingHorizontal: theme.spacing.md,
-                  paddingVertical: theme.spacing.sm,
-                  opacity: pressed ? 0.86 : 1,
+                  backgroundColor: theme.brand.primary,
+                  opacity: pressed ? 0.88 : 1,
                 },
               ]}
             >
+              {regionPhoto ? (
+                <DestinationImage
+                  photo={regionPhoto}
+                  height={108}
+                  borderRadius={theme.radius.lg - 1}
+                />
+              ) : (
+                <View style={[styles.fallbackBg, { backgroundColor: theme.brand.primary }]} />
+              )}
+
               <View
                 style={[
-                  styles.iconBadge,
+                  styles.scrim,
                   {
                     backgroundColor: isSelected
-                      ? theme.mode === 'dark'
-                        ? 'rgba(11, 35, 31, 0.16)'
-                        : 'rgba(255, 255, 255, 0.16)'
-                      : theme.colors.primarySoft,
-                    borderRadius: theme.radius.md,
+                      ? 'rgba(16, 63, 56, 0.72)'
+                      : 'rgba(11, 23, 21, 0.48)',
+                    padding: theme.spacing.sm,
                   },
                 ]}
               >
-                <AppIcon
-                  name={item.icon}
-                  size="sm"
-                  color={
-                    isSelected
-                      ? theme.mode === 'dark'
-                        ? theme.colors.onPrimary
-                        : theme.brand.accent
-                      : theme.colors.accentText
-                  }
-                />
-              </View>
-              <View style={styles.tileText}>
-                <AppText
-                  variant="label"
-                  style={isSelected ? { color: theme.colors.onPrimary } : undefined}
-                  numberOfLines={1}
+                <View
+                  style={[
+                    styles.iconBadge,
+                    {
+                      backgroundColor: 'rgba(16, 63, 56, 0.82)',
+                      borderColor: 'rgba(105, 198, 160, 0.45)',
+                      borderRadius: theme.radius.sm,
+                    },
+                  ]}
                 >
-                  {item.region}
-                </AppText>
-                <AppText
-                  variant="caption"
-                  style={
-                    isSelected
-                      ? {
-                          color: theme.colors.onPrimary,
-                          opacity: theme.mode === 'dark' ? 0.85 : 0.88,
-                        }
-                      : undefined
-                  }
-                  tone={isSelected ? undefined : 'secondary'}
-                  numberOfLines={1}
-                >
-                  {item.count} {item.count === 1 ? 'country' : 'countries'}
-                </AppText>
+                  <AppIcon name={item.icon} size="xs" color={theme.brand.accent} />
+                </View>
+
+                <View style={styles.tileText}>
+                  <AppText variant="label" style={{ color: '#FFFFFF' }} numberOfLines={1}>
+                    {item.region}
+                  </AppText>
+                  <AppText variant="caption" style={{ color: '#D3ECE2' }} numberOfLines={1}>
+                    {item.count} {item.count === 1 ? 'country' : 'countries'}
+                  </AppText>
+                </View>
               </View>
             </Pressable>
           );
@@ -124,23 +121,32 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   tile: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 54,
-    minWidth: 142,
+    height: 108,
+    minWidth: 148,
     flexGrow: 1,
-    borderWidth: 1,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  fallbackBg: {
+    width: '100%',
+    height: '100%',
+  },
+  scrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    justifyContent: 'space-between',
   },
   iconBadge: {
-    width: 34,
-    height: 34,
+    width: 28,
+    height: 28,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    flexShrink: 0,
   },
   tileText: {
-    flexShrink: 1,
-    minWidth: 0,
+    gap: 1,
   },
 });

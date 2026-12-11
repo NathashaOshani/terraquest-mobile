@@ -50,7 +50,7 @@ export default function TabsLayout() {
           backgroundColor: theme.colors.surface,
           borderTopColor: theme.colors.border,
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: 58 + bottomPadding,
+          height: 60 + bottomPadding,
           paddingTop: theme.spacing.xxs + 2,
           paddingBottom: bottomPadding,
           elevation: 0,
@@ -60,11 +60,11 @@ export default function TabsLayout() {
           justifyContent: 'center',
         },
         tabBarIconStyle: {
-          width: 56,
-          height: 30,
+          width: 48,
+          height: 28,
         },
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: '600',
           marginTop: 2,
         },
@@ -81,6 +81,16 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="search"
+        options={{
+          title: 'Search',
+          tabBarAccessibilityLabel: 'Search countries tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="search" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="favourites"
         options={{
           title: 'Favourites',
@@ -90,14 +100,24 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarAccessibilityLabel: 'Profile and settings tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="user" color={color} focused={focused} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
   iconPill: {
-    width: 52,
-    height: 28,
+    width: 44,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },

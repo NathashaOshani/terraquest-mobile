@@ -5,9 +5,10 @@ import { AppCard } from '@/components/ui/AppCard';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { AppText } from '@/components/ui/AppText';
 import { formatCapitals, formatPopulation } from '@/features/countries/countryFormatters';
-import { CountryFlagImage } from '@/features/countries/CountryFlagImage';
 import type { CountrySummary } from '@/features/countries/countryTypes';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
+import { DestinationImage } from '@/features/media/DestinationImage';
+import { getDestinationHeroPhoto } from '@/features/media/destinationMediaHelpers';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -30,6 +31,7 @@ export function DestinationOfTheDayCard({
 
   const capitalLabel = formatCapitals(country.capitals);
   const populationLabel = formatPopulation(country.population);
+  const heroPhoto = getDestinationHeroPhoto(country.code);
 
   return (
     <AppCard padding={isSmallMobile ? 'sm' : 'md'} elevation="sm">
@@ -67,14 +69,19 @@ export function DestinationOfTheDayCard({
               styles.flagFrame,
               isWide ? styles.flagFrameWide : styles.flagFrameCompact,
               {
-                backgroundColor: theme.colors.surfaceSubtle,
                 borderColor: theme.colors.border,
                 borderRadius: theme.radius.md,
-                padding: theme.spacing.sm,
               },
             ]}
           >
-            <CountryFlagImage flag={country.flag} code={country.code} />
+            <DestinationImage
+              photo={heroPhoto}
+              fallbackFlag={country.flag}
+              fallbackCode={country.code}
+              height={isWide ? 160 : 176}
+              borderRadius={theme.radius.md - 1}
+              showFlagBadge={Boolean(heroPhoto)}
+            />
           </View>
 
           <View style={[isWide ? styles.infoColumnWide : styles.fullWidth, { gap: theme.spacing.sm }]}>
@@ -148,13 +155,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   flagFrameWide: {
-    width: 236,
-    height: 148,
+    width: 248,
+    height: 160,
     flexShrink: 0,
   },
   flagFrameCompact: {
     width: '100%',
-    height: 156,
+    height: 176,
   },
   infoColumnWide: {
     flex: 1,
