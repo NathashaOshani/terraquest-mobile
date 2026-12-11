@@ -30,9 +30,12 @@ import {
 } from '@/features/countries/countryRouteParams';
 import type { CountrySummary } from '@/features/countries/countryTypes';
 import { shareCountrySummary } from '@/features/countries/shareCountry';
+import { FavouriteButton } from '@/features/favourites/FavouriteButton';
+import { selectFavouritesStorageError } from '@/features/favourites/favouritesSlice';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { normalizeApiError } from '@/services/api/apiConfig';
+import { useAppSelector } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 export interface CountryDetailsScreenProps {
@@ -151,6 +154,7 @@ export function CountryDetailsScreen({ rawId }: CountryDetailsScreenProps) {
 
   const parsed = useMemo(() => parseCountryIdParam(rawId), [rawId]);
   const requestedCode = parsed.valid ? parsed.code : null;
+  const favouritesStorageError = useAppSelector(selectFavouritesStorageError);
 
   const [shareFeedback, setShareFeedback] = useState<{
     tone: 'success' | 'warning';
@@ -480,12 +484,24 @@ export function CountryDetailsScreen({ rawId }: CountryDetailsScreenProps) {
                       </View>
                     ) : null}
 
-                    {/* Integration point reserved for Task 09 Save to Favourites action */}
-                    <View style={[styles.heroActions, { gap: theme.spacing.sm, marginTop: theme.spacing.xs }]}>
+                    {/* Save to Favourites + Share + Refresh actions */}
+                    <View
+                      style={[
+                        isWide ? styles.heroActions : styles.verticalStack,
+                        { gap: theme.spacing.sm, marginTop: theme.spacing.xs },
+                      ]}
+                    >
+                      <FavouriteButton
+                        countryCode={country.code}
+                        countryName={country.name.common}
+                        variant="button"
+                        fullWidth={!isWide}
+                      />
                       <AppButton
                         label="Share summary"
                         variant="secondary"
                         leadingIcon="share-2"
+                        fullWidth={!isWide}
                         onPress={() => void handleShare()}
                       />
                       <AppButton
@@ -494,9 +510,16 @@ export function CountryDetailsScreen({ rawId }: CountryDetailsScreenProps) {
                         leadingIcon="refresh-cw"
                         loading={isBackgroundRefreshing}
                         disabled={isBackgroundRefreshing}
+                        fullWidth={!isWide}
                         onPress={() => void refetch()}
                       />
                     </View>
+
+                    {favouritesStorageError ? (
+                      <AppText variant="caption" tone="warning" accessibilityRole="alert">
+                        {favouritesStorageError}
+                      </AppText>
+                    ) : null}
                   </View>
                 </View>
               </AppCard>

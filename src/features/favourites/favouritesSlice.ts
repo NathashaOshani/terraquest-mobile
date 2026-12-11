@@ -12,6 +12,7 @@ export const initialFavouritesState: FavouritesState = {
   isHydrated: false,
   hydratedScope: null,
   lastUpdatedAt: null,
+  storageError: null,
 };
 
 export interface HydrateFavouritesPayload {
@@ -68,6 +69,13 @@ const favouritesSlice = createSlice({
       }
     },
     /**
+     * Records or clears non-fatal device storage persistence errors so UI
+     * never falsely claims a failed write was durably persisted.
+     */
+    setFavouritesStorageError: (state, action: PayloadAction<string | null>) => {
+      state.storageError = action.payload;
+    },
+    /**
      * Resets in-memory favourites state on logout or before switching accounts
      * without triggering persistence for the previous user scope.
      */
@@ -81,6 +89,7 @@ export const {
   toggleFavourite,
   hydrateFavourites,
   clearFavourites,
+  setFavouritesStorageError,
   resetFavouritesState,
 } = favouritesSlice.actions;
 
@@ -106,3 +115,6 @@ export const selectIsFavouritesHydrated = (state: FavouritesRootSlice): boolean 
 
 export const selectFavouritesScope = (state: FavouritesRootSlice): string | null =>
   state.favourites.hydratedScope;
+
+export const selectFavouritesStorageError = (state: FavouritesRootSlice): string | null =>
+  state.favourites.storageError;

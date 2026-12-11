@@ -5,6 +5,7 @@ import {
   clearFavourites,
   hydrateFavourites,
   removeFavourite,
+  setFavouritesStorageError,
   toggleFavourite,
 } from '@/features/favourites/favouritesSlice';
 import type { FavouritesState } from '@/features/favourites/favouritesTypes';
@@ -30,12 +31,17 @@ let latestHydrationSequence = 0;
  */
 let pendingPersistQueue: Promise<void> = Promise.resolve();
 
-function enqueuePersistFavourites(ids: readonly string[], scope: string): Promise<void> {
+function enqueuePersistFavourites(
+  ids: readonly string[],
+  scope: string,
+  onResult: (ok: boolean) => void,
+): Promise<void> {
   const snapshot = [...ids];
   pendingPersistQueue = pendingPersistQueue
     .catch(() => undefined)
     .then(async () => {
-      await favouritesPersistence.saveFavourites(snapshot, scope);
+      const saveResult = await favouritesPersistence.saveFavourites(snapshot, scope);
+      onResult(saveResult.ok);
     });
   return pendingPersistQueue;
 }
@@ -43,8 +49,6 @@ function enqueuePersistFavourites(ids: readonly string[], scope: string): Promis
 /**
  * Thunk to safely hydrate favourites from AsyncStorage for a given scope
  * (e.g., 'guest' or 'user-<id>').
- *
- * Production auth-dependent hydration will be triggered in Task 05 / Task 09.
  */
 export const hydrateFavouritesFromStorage = createAsyncThunk(
   'favourites/hydrateFromStorage',
@@ -58,12 +62,18 @@ export const hydrateFavouritesFromStorage = createAsyncThunk(
     }
 
     if (result.ok) {
+      dispatch(setFavouritesStorageError(null));
       dispatch(hydrateFavourites({ ids: result.data, scope }));
       return result.data;
     }
 
-    // On corrupt or unreadable storage, hydrate with empty list rather than crashing;
-    // the next explicit user mutation will write a clean versioned payload.
+    // On corrupt or unreadable storage, hydrate with empty list rather than crashing,
+    // and surface a clear non-blocking storage warning.
+    dispatch(
+      setFavouritesStorageError(
+        'Previously saved favourites could not be read from device storage.',
+      ),
+    );
     dispatch(hydrateFavourites({ ids: [], scope }));
     return [];
   },
@@ -79,7 +89,7 @@ export const hydrateFavouritesFromStorage = createAsyncThunk(
  * - `resetFavouritesState` is intentionally excluded so logout/account switching
  *   clears in-memory state without wiping the previous user's persisted favourites.
  * - Writes are serialized through `enqueuePersistFavourites` to preserve ordering
- *   under rapid consecutive mutations.
+ *   under rapid consecutive mutations and surface write failures explicitly.
  */
 export const favouritesPersistenceMiddleware = createListenerMiddleware();
 
@@ -91,6 +101,19 @@ favouritesPersistenceMiddleware.startListening({
       return;
     }
     const scope = state.favourites.hydratedScope ?? DEFAULT_FAVOURITES_SCOPE;
-    await enqueuePersistFavourites(state.favourites.ids, scope);
+    await enqueuePersistFavourites(state.favourites.ids, scope, (ok) => {
+      const currentState = listenerApi.getState() as FavouritesListenerState;
+      // Only update storage error state if the user is still in the same scope.
+      if (currentState.favourites.hydratedScope !== scope) {
+        return;
+      }
+      listenerApi.dispatch(
+        setFavouritesStorageError(
+          ok
+            ? null
+            : 'Updated in this session, but saving favourites to device storage failed.',
+        ),
+      );
+    });
   },
 });

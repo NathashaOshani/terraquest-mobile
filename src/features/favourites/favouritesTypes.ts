@@ -8,6 +8,7 @@ export interface FavouritesState {
   isHydrated: boolean;
   hydratedScope: string | null;
   lastUpdatedAt: string | null;
+  storageError: string | null;
 }
 
 const ISO_ALPHA3_PATTERN = /^[A-Z]{3}$/;
