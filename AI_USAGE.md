@@ -100,3 +100,20 @@ This document records the actual AI assistance used during the development of **
   - When user screenshots revealed the 250th card (Zimbabwe) expanding across the full 3-column desktop row and Afghanistan (`AFG`) showing its fallback placeholder, inspected all 250 flag URLs and confirmed `AFG` was the only Wikimedia-hosted flag (PNG thumbnail returned HTTP `400` while SVG returned HTTP `200 image/svg+xml`). Fixed incomplete grid rows using `buildCountryGridItems` non-interactive spacer slots in `DiscoverScreen.tsx` (verified for list sizes `1`, `2`, `3`, `4`, `5`, and `250`) and switched `CountryCard.tsx` to already-installed `expo-image` with `contentFit="contain"`, neutral padded container, ordered `[svgUrl, url]` provider fallback, and key-based error state reset.
   - When physical smartphone testing revealed horizontal right-half clipping on both Discover and Favourites bottom tab icons, inspected `node_modules/expo-router/build/react-navigation/bottom-tabs/views/TabBarIcon.js` and confirmed React Navigation's `24px`–`31px` icon wrapper constrained `TabIcon`'s `paddingHorizontal: 14` pill on native Yoga layout. Fixed in `src/app/(app)/(tabs)/_layout.tsx` by setting `tabBarIconStyle: { width: 56, height: 30 }` and explicit centered `iconPill` dimensions (`width: 52, height: 28`).
   - No fabricated AI correction examples or testing evidence are included.
+
+## Task 08 — Premium Country Details Experience
+
+- **Date:** 2026-12-11
+- **Tool / Assistant:** Antigravity AI coding assistant
+- **Scope of Assistance:**
+  - Verified clean branch `feat/country-details` and inspected existing details route, shell, formatters, endpoints, and `CountryCard`.
+  - Extracted shared `src/features/countries/CountryFlagImage.tsx` and refactored `CountryCard.tsx` to reuse it.
+  - Extended `src/features/countries/countryFormatters.ts` with `formatArea`, `formatTimezoneSummary`, `formatCurrencyLabel`, and deterministic `selectRelatedCountries`.
+  - Implemented cross-platform SSR-safe `src/features/countries/shareCountry.ts`.
+  - Implemented `src/features/countries/CountryDetailsSkeleton.tsx` and production `src/features/countries/CountryDetailsScreen.tsx`, wired `src/app/(app)/country/[id].tsx`, and retired `CountryDetailsScreenShell.tsx`.
+  - Executed `npm run typecheck`, `npm run lint`, `npx expo-doctor`, `npx expo install --check`, `git diff --check`, Expo Web bundling/SSR probe, and live `countries.dev` RTK Query verification across 7 countries (`ALB`, `LKA`, `JPN`, `AFG`, `NPL`, `CHE`, `ATA`) plus `ZZZ` and `INVALID`.
+  - Updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
+- **Actual Corrections / Adjustments During Task 08:**
+  - Removed unused `flagImage` and `flagFallback` style definitions from `CountryCard.tsx` after extracting `CountryFlagImage.tsx`.
+  - Physical smartphone testing revealed severe text compression (~3 chars/line) in the `"Explore more countries"` CTA on `CountryDetailsScreen.tsx` caused by `flexDirection: 'row', flexWrap: 'wrap'` combined with `flex: 1, minWidth: 0` on the text container. Fixed by stacking the CTA and refresh error banner vertically with full-width buttons on mobile (`!isWide`) while keeping horizontal layout with `minWidth: 220` on tablet/desktop (`isWide`), adding `flexWrap: 'wrap'` to `geoRow`, and removing `numberOfLines={2}` on `QuickFactCard` values.
+  - No fabricated AI correction examples or testing evidence are included.

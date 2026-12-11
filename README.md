@@ -21,7 +21,18 @@ TerraQuest is a cross-platform country discovery and travel wishlist mobile appl
 - **Task 04 (Production Navigation Architecture):** Complete and verified.
 - **Task 05 (Premium Authentication Experience & Secure Session Management):** Complete and verified (including hydration fix).
 - **Task 06 (Production Country API Integration):** Complete and verified (`https://countries.dev`).
-- **Task 07 (Premium Country Discovery Home Screen):** Complete. Production `DiscoverScreen` powered by live `countries.dev` RTK Query data, reusable `CountryCard`, `CountryCardSkeletonGrid`, responsive virtualized `FlatList`, pull-to-refresh + web refresh, loading/error/empty states, and typed ISO alpha-3 Country Details navigation are implemented. Production Country Details UI (Task 08), Favourites UI (Task 09), and Smart Search (Task 10) remain scheduled for upcoming tasks.
+- **Task 07 (Premium Country Discovery Home Screen):** Complete and verified.
+- **Task 08 (Premium Country Details Experience):** Complete. Production `CountryDetailsScreen` with independent ID-based RTK Query fetching (`useGetCountryByCodeQuery` with `skipToken` guard), shared `CountryFlagImage` (SVG-first with PNG fallback and `contentFit="contain"`), Quick Facts, Culture & Local Info, Geography (with qualified provider-listed neighbouring codes), deterministic "Explore more in this region" Related Destinations from cached summary data, cross-platform Share (`Share.share` on native / Web Share + clipboard fallback on Web), skeleton loading, and Not Found / Error states is implemented. Production Favourites UI (Task 09) and Smart Search (Task 10) remain scheduled for upcoming tasks.
+
+## Country Details Architecture
+
+- **Screen & Route (`src/app/(app)/country/[id].tsx` -> `src/features/countries/CountryDetailsScreen.tsx`):**
+  - Validates the dynamic `[id]` parameter via `parseCountryIdParam` (3-letter ISO alpha-3 only) and fetches independently using `useGetCountryByCodeQuery(requestedCode ?? skipToken)`.
+  - Prevents stale data from a previous country route from flashing under a new route (`data.code === requestedCode`).
+  - Configures a single native/web stack header via `<Stack.Screen options={...} />` with an accessible Back button (falling back to Discover when no back history exists) and a working Share button.
+  - Sections: Editorial Country Hero (preserving an integration point for Task 09's Save to Favourites action), Quick Facts (`Capital`, `Population`, `Area`, `Time zones`), Culture & Local Info (`Languages`, `Currencies`, complete `UTC time zone offsets`), Geography (`Region`, `Subregion`, qualified provider-listed neighbouring ISO codes), Related Destinations (`selectRelatedCountries` from cached `useGetCountriesQuery` without blocking main details), and an `"Explore more countries"` action.
+- **Shared Flag Renderer (`src/features/countries/CountryFlagImage.tsx`):** Shared between `CountryCard` and `CountryDetailsScreen` using `expo-image` (`contentFit="contain"`), SVG-first candidate ordering, PNG fallback, key-based error state reset, and neutral `globe` + ISO code placeholder.
+- **Cross-Platform Share (`src/features/countries/shareCountry.ts`):** Uses React Native `Share.share` on Android/iOS and SSR-safe Web Share API with clipboard fallback on Web, sharing only validated public country data without localhost links or private user information.
 
 ## Country Discovery Screen Architecture
 

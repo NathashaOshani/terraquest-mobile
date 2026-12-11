@@ -1,9 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { CountryDetailsScreenShell } from '@/features/countries/CountryDetailsScreenShell';
+import { CountryDetailsScreen } from '@/features/countries/CountryDetailsScreen';
 
 export default function CountryDetailsRoute() {
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
 
-  return <CountryDetailsScreenShell rawId={id} />;
+  return <CountryDetailsScreen rawId={id} />;
 }
