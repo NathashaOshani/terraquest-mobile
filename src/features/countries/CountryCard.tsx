@@ -13,7 +13,9 @@ export interface CountryCardProps {
   country: CountrySummary;
   onPress: (code: CountryCode) => void;
   /**
-   * Optional slot reserved for future interactive actions (e.g., Task 09 Favourite toggle).
+   * Non-nested sibling slot for secondary card actions (e.g., FavouriteButton).
+   * Rendered outside the main navigation Pressable so pressing the action never
+   * accidentally triggers Country Details navigation on Web or native.
    */
   actionSlot?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -24,44 +26,57 @@ export function CountryCard({ country, onPress, actionSlot, style }: CountryCard
 
   const capitalText = formatCapitals(country.capitals);
   const populationText = formatPopulation(country.population);
+  const openDetailsLabel = `${country.name.common}, ${country.region}, capital ${capitalText}, population ${populationText}. Open country details.`;
 
   return (
-    <Pressable
-      onPress={() => onPress(country.code)}
-      accessibilityRole="button"
-      accessibilityLabel={`${country.name.common}, ${country.region}, capital ${capitalText}, population ${populationText}. Open country details.`}
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.card,
         {
           backgroundColor: theme.colors.surface,
-          borderColor: pressed ? theme.colors.primary : theme.colors.border,
+          borderColor: theme.colors.border,
           borderRadius: theme.radius.lg,
-          minHeight: theme.touchTargets.min,
-          opacity: pressed ? 0.94 : 1,
         },
         theme.elevation.sm,
         style,
       ]}
     >
-      {/* Flag Header */}
-      <View
-        style={[
-          styles.flagFrame,
-          {
-            backgroundColor: theme.colors.surfaceSubtle,
-            borderBottomColor: theme.colors.border,
-            borderTopLeftRadius: theme.radius.lg - 1,
-            borderTopRightRadius: theme.radius.lg - 1,
-            padding: theme.spacing.sm,
-          },
+      {/* Primary Navigation Target: Flag + Country Info */}
+      <Pressable
+        onPress={() => onPress(country.code)}
+        accessibilityRole="button"
+        accessibilityLabel={openDetailsLabel}
+        style={({ pressed }) => [
+          styles.primaryArea,
+          { opacity: pressed ? 0.9 : 1 },
         ]}
       >
-        <CountryFlagImage flag={country.flag} code={country.code} />
-      </View>
+        <View
+          style={[
+            styles.flagFrame,
+            {
+              backgroundColor: theme.colors.surfaceSubtle,
+              borderBottomColor: theme.colors.border,
+              borderTopLeftRadius: theme.radius.lg - 1,
+              borderTopRightRadius: theme.radius.lg - 1,
+              padding: theme.spacing.sm,
+            },
+          ]}
+        >
+          <CountryFlagImage flag={country.flag} code={country.code} />
+        </View>
 
-      {/* Card Body */}
-      <View style={[styles.body, { padding: theme.spacing.md, gap: theme.spacing.sm }]}>
-        <View style={[styles.topMetaRow, { gap: theme.spacing.xs }]}>
+        <View
+          style={[
+            styles.body,
+            {
+              paddingHorizontal: theme.spacing.md,
+              paddingTop: theme.spacing.md,
+              paddingBottom: theme.spacing.sm,
+              gap: theme.spacing.sm,
+            },
+          ]}
+        >
           <View
             style={[
               styles.regionPill,
@@ -77,35 +92,62 @@ export function CountryCard({ country, onPress, actionSlot, style }: CountryCard
               {country.region}
             </AppText>
           </View>
-          {actionSlot}
-        </View>
 
-        <AppText variant="h3" numberOfLines={2} style={styles.countryName}>
-          {country.name.common}
-        </AppText>
+          <AppText variant="h3" numberOfLines={2} style={styles.countryName}>
+            {country.name.common}
+          </AppText>
 
-        <View style={{ gap: theme.spacing.xxs + 2 }}>
-          <View style={[styles.infoRow, { gap: theme.spacing.xs }]}>
-            <AppIcon name="map-pin" size="xs" color={theme.colors.textMuted} />
-            <AppText variant="caption" tone="secondary" numberOfLines={1} style={styles.flexShrink}>
-              {capitalText}
-            </AppText>
+          <View style={{ gap: theme.spacing.xxs + 2 }}>
+            <View style={[styles.infoRow, { gap: theme.spacing.xs }]}>
+              <AppIcon name="map-pin" size="xs" color={theme.colors.textMuted} />
+              <AppText
+                variant="caption"
+                tone="secondary"
+                numberOfLines={1}
+                style={styles.flexShrink}
+              >
+                {capitalText}
+              </AppText>
+            </View>
+
+            <View style={[styles.infoRow, { gap: theme.spacing.xs }]}>
+              <AppIcon name="users" size="xs" color={theme.colors.textMuted} />
+              <AppText
+                variant="caption"
+                tone="secondary"
+                numberOfLines={1}
+                style={styles.flexShrink}
+              >
+                {populationText}
+              </AppText>
+            </View>
           </View>
-
-          <View style={[styles.infoRow, { gap: theme.spacing.xs }]}>
-            <AppIcon name="users" size="xs" color={theme.colors.textMuted} />
-            <AppText variant="caption" tone="secondary" numberOfLines={1} style={styles.flexShrink}>
-              {populationText}
-            </AppText>
-          </View>
         </View>
+      </Pressable>
 
-        <View
-          style={[
-            styles.footerRow,
+      {/* Footer with separate sibling targets: Details link + optional FavouriteButton */}
+      <View
+        style={[
+          styles.footerRow,
+          {
+            borderTopColor: theme.colors.border,
+            paddingHorizontal: theme.spacing.sm,
+            paddingVertical: theme.spacing.xs,
+            gap: theme.spacing.xs,
+          },
+        ]}
+      >
+        <Pressable
+          onPress={() => onPress(country.code)}
+          accessibilityRole="button"
+          accessibilityLabel={`Open details for ${country.name.common}`}
+          style={({ pressed }) => [
+            styles.detailsButton,
             {
-              borderTopColor: theme.colors.border,
-              paddingTop: theme.spacing.xs + 2,
+              minHeight: theme.touchTargets.min,
+              paddingHorizontal: theme.spacing.xs,
+              borderRadius: theme.radius.sm,
+              backgroundColor: pressed ? theme.colors.primarySoft : 'transparent',
             },
           ]}
         >
@@ -118,9 +160,11 @@ export function CountryCard({ country, onPress, actionSlot, style }: CountryCard
             </AppText>
             <AppIcon name="chevron-right" size="xs" color={theme.colors.accentText} />
           </View>
-        </View>
+        </Pressable>
+
+        {actionSlot ? <View style={styles.actionSlot}>{actionSlot}</View> : null}
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -128,6 +172,10 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
     overflow: 'hidden',
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  primaryArea: {
     flex: 1,
   },
   flagFrame: {
@@ -140,12 +188,6 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-    justifyContent: 'space-between',
-  },
-  topMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
   regionPill: {
     alignSelf: 'flex-start',
@@ -167,8 +209,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  detailsButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minWidth: 0,
+  },
   detailsLink: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  actionSlot: {
+    flexShrink: 0,
   },
 });

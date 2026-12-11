@@ -22,7 +22,17 @@ TerraQuest is a cross-platform country discovery and travel wishlist mobile appl
 - **Task 05 (Premium Authentication Experience & Secure Session Management):** Complete and verified (including hydration fix).
 - **Task 06 (Production Country API Integration):** Complete and verified (`https://countries.dev`).
 - **Task 07 (Premium Country Discovery Home Screen):** Complete and verified.
-- **Task 08 (Premium Country Details Experience):** Complete. Production `CountryDetailsScreen` with independent ID-based RTK Query fetching (`useGetCountryByCodeQuery` with `skipToken` guard), shared `CountryFlagImage` (SVG-first with PNG fallback and `contentFit="contain"`), Quick Facts, Culture & Local Info, Geography (with qualified provider-listed neighbouring codes), deterministic "Explore more in this region" Related Destinations from cached summary data, cross-platform Share (`Share.share` on native / Web Share + clipboard fallback on Web), skeleton loading, and Not Found / Error states is implemented. Production Favourites UI (Task 09) and Smart Search (Task 10) remain scheduled for upcoming tasks.
+- **Task 08 (Premium Country Details Experience):** Complete and verified.
+- **Task 09 (Advanced Favourites & Personal Collection):** Complete. Reusable `FavouriteButton` (Feather `heart`, `>=48dp`, hydration/auth-guarded), non-nested sibling favourite controls on `CountryCard`, `"Save to favourites"` / `"Saved to favourites"` on `CountryDetailsScreen`, production `FavouritesScreen` with user-scoped AsyncStorage persistence, storage error reporting, deterministic most-recently-saved-first ordering, and responsive grid layout are implemented. Mandatory Smart Search (Task 10) remains scheduled next.
+
+## Favourites & Personal Collection Architecture
+
+- **State & Storage (`src/features/favourites/`):**
+  - Redux `favouritesSlice` stores only normalized ISO alpha-3 `CountryCode[]`, `isHydrated`, `hydratedScope`, `lastUpdatedAt`, and `storageError` — never duplicating full country objects or storing auth secrets in AsyncStorage.
+  - User-scoped persistence (`terraquest:favourites:v1:user-<encodedId>`) runs via `favouritesPersistenceMiddleware` with a FIFO write queue, stale-hydration sequence guard, `resetFavouritesState` on logout/account switch, and explicit `storageError` reporting if a read or write fails.
+- **Reusable `FavouriteButton` (`src/features/favourites/FavouriteButton.tsx`):** Supports `'icon'` (48×48dp card button) and `'button'` (`"Save to favourites"` / `"Saved to favourites"` on Details) using Feather `heart` with distinct saved/unsaved theme states and disabled guard until authenticated and hydrated.
+- **Non-Nested Card Targets (`CountryCard.tsx`):** Renders the card body and `Details` button as separate sibling `<Pressable>` elements alongside `actionSlot` (`FavouriteButton`), preventing accidental navigation when toggling favourites on Web, Android, and iOS.
+- **Favourites Screen (`src/features/favourites/FavouritesScreen.tsx`):** Resolves saved IDs against cached `useGetCountriesQuery` data in **most-recently-saved-first** order (`resolveSavedCountries`), preserves any temporarily missing codes without deleting them, handles hydration/loading/error/empty states cleanly, and reuses `buildCountryGridItems` for equal-width multi-column rows.
 
 ## Country Details Architecture
 

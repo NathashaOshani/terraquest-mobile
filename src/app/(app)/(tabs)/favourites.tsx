@@ -1,5 +1,5 @@
-import { FavouritesScreenShell } from '@/features/favourites/FavouritesScreenShell';
+import { FavouritesScreen } from '@/features/favourites/FavouritesScreen';
 
 export default function FavouritesRoute() {
-  return <FavouritesScreenShell />;
+  return <FavouritesScreen />;
 }

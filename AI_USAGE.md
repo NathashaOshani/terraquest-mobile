@@ -117,3 +117,19 @@ This document records the actual AI assistance used during the development of **
   - Removed unused `flagImage` and `flagFallback` style definitions from `CountryCard.tsx` after extracting `CountryFlagImage.tsx`.
   - Physical smartphone testing revealed severe text compression (~3 chars/line) in the `"Explore more countries"` CTA on `CountryDetailsScreen.tsx` caused by `flexDirection: 'row', flexWrap: 'wrap'` combined with `flex: 1, minWidth: 0` on the text container. Fixed by stacking the CTA and refresh error banner vertically with full-width buttons on mobile (`!isWide`) while keeping horizontal layout with `minWidth: 220` on tablet/desktop (`isWide`), adding `flexWrap: 'wrap'` to `geoRow`, and removing `numberOfLines={2}` on `QuickFactCard` values.
   - No fabricated AI correction examples or testing evidence are included.
+
+## Task 09 — Advanced Favourites & Personal Collection
+
+- **Date:** 2026-12-11
+- **Tool / Assistant:** Antigravity AI coding assistant
+- **Scope of Assistance:**
+  - Verified clean branch `feat/favourites` and inspected existing `favouritesSlice.ts`, `favouritesPersistenceMiddleware.ts`, `CountryCard.tsx`, `CountryDetailsScreen.tsx`, and `FavouritesScreenShell.tsx`.
+  - Added `storageError` tracking to `favouritesTypes.ts`, `favouritesSlice.ts`, and `favouritesPersistenceMiddleware.ts`.
+  - Created `src/features/favourites/favouritesHelpers.ts` (`resolveSavedCountries`) and reusable `src/features/favourites/FavouriteButton.tsx`.
+  - Refactored `CountryCard.tsx` to use non-nested sibling `<Pressable>` elements so toggling favourites never triggers Country Details navigation on Web or native.
+  - Integrated `FavouriteButton` into `DiscoverScreen.tsx` and `CountryDetailsScreen.tsx`, implemented production `src/features/favourites/FavouritesScreen.tsx`, wired `src/app/(app)/(tabs)/favourites.tsx`, and retired `FavouritesScreenShell.tsx`.
+  - Executed `npm run typecheck`, `npm run lint`, `npx expo-doctor`, `npx expo install --check`, `git diff --check`, executable mocked storage/persistence/isolation checks (`verify-task09.cjs`), and Expo Web bundling/SSR probes.
+  - Updated `README.md`, `PROJECT_STATUS.md`, and `AI_USAGE.md`.
+- **Actual Corrections / Adjustments During Task 09:**
+  - Refactored `CountryCard.tsx` from a single outer `<Pressable>` to a `<View>` containing sibling `<Pressable>` targets (primary card area, `Details` footer button, and `actionSlot`) to prevent invalid nested interactive elements on Web and accidental navigation on native when tapping the Favourite heart.
+  - No fabricated AI correction examples or testing evidence are included.

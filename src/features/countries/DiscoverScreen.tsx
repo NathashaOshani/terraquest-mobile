@@ -21,6 +21,7 @@ import {
   type CountryGridItem,
 } from '@/features/countries/countryFormatters';
 import { buildCountryDetailsHref } from '@/features/countries/countryRouteParams';
+import { FavouriteButton } from '@/features/favourites/FavouriteButton';
 import type { CountryCode } from '@/features/favourites/favouritesTypes';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { normalizeApiError } from '@/services/api/apiConfig';
@@ -104,7 +105,17 @@ export function DiscoverScreen() {
 
       return (
         <View style={numColumns > 1 ? styles.gridItem : styles.singleItem}>
-          <CountryCard country={item.country} onPress={handleOpenCountry} />
+          <CountryCard
+            country={item.country}
+            onPress={handleOpenCountry}
+            actionSlot={
+              <FavouriteButton
+                countryCode={item.country.code}
+                countryName={item.country.name.common}
+                variant="icon"
+              />
+            }
+          />
         </View>
       );
     },
