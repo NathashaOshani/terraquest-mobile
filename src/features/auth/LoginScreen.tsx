@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { AppButton } from '@/components/ui/AppButton';
@@ -14,6 +14,7 @@ import { AuthBrandHeader } from '@/features/auth/AuthBrandHeader';
 import { DEMO_ACCOUNT, loginSchema, type LoginFormValues } from '@/features/auth/authSchemas';
 import { loginSession } from '@/features/auth/authSessionManager';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { resetWelcomeState } from '@/features/onboarding/onboardingSlice';
 import { useAppDispatch } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -74,6 +75,15 @@ export function LoginScreen() {
     }
   };
 
+  const handleBackToWelcome = () => {
+    dispatch(resetWelcomeState());
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/welcome');
+    }
+  };
+
   const handleFillDemoAccount = () => {
     if (isSubmitting) {
       return;
@@ -87,6 +97,16 @@ export function LoginScreen() {
     <AppCard padding="lg" elevation="md" style={styles.formCard}>
       <View style={{ gap: theme.spacing.md }}>
         <View style={{ gap: theme.spacing.xxs }}>
+          <Pressable
+            onPress={handleBackToWelcome}
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel="Go back to Welcome screen"
+            hitSlop={8}
+            style={styles.backButton}
+          >
+            <AppIcon name="arrow-left" size="md" color={theme.colors.textPrimary} />
+          </Pressable>
           <AppText variant="h1">Sign in</AppText>
           <AppText variant="body" tone="secondary">
             Enter your account credentials to continue your journey.
@@ -280,6 +300,11 @@ export function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  backButton: {
+    alignSelf: 'flex-start',
+    padding: 4,
+    marginBottom: 4,
+  },
   screenContent: {
     flexGrow: 1,
     justifyContent: 'center',

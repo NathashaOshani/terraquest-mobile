@@ -1,4 +1,5 @@
 import type { CountrySummary } from '@/features/countries/countryTypes';
+import { getCountryAliases } from '@/features/search/countryAliases';
 import {
   boundedEditDistance,
   getMaxFuzzyDistance,
@@ -27,10 +28,13 @@ import type {
 export const SEARCH_SCORE = {
   EXACT_NAME: 1000,
   EXACT_CODE: 1000,
+  EXACT_ALIAS: 920,
   NAME_PREFIX: 850,
+  ALIAS_PREFIX: 800,
   EXACT_CAPITAL: 750,
   CAPITAL_PREFIX: 650,
   NAME_SUBSTRING: 520,
+  ALIAS_SUBSTRING: 500,
   CAPITAL_SUBSTRING: 460,
   OFFICIAL_NAME: 410,
   MULTI_TOKEN: 400,
@@ -49,6 +53,14 @@ export function buildCountrySearchIndex(
     const normalizedOfficial = country.name.official
       ? normalizeSearchText(country.name.official)
       : null;
+    const normalizedAliases = Array.from(
+      new Set(
+        getCountryAliases(country.code)
+          .map((alias) => normalizeSearchText(alias))
+          .filter((alias) => alias.length > 0 && alias !== normalizedName),
+      ),
+    );
+    const aliasTokens = normalizedAliases.flatMap((alias) => alias.split(' '));
     const normalizedCode = normalizeSearchText(country.code);
     const normalizedCapitals = country.capitals
       .map((capital) => normalizeSearchText(capital))
@@ -59,6 +71,7 @@ export function buildCountrySearchIndex(
     const searchableTokens = Array.from(
       new Set([
         ...nameTokens,
+        ...aliasTokens,
         ...capitalTokens,
         normalizedCode,
         normalizedRegion,
@@ -71,6 +84,8 @@ export function buildCountrySearchIndex(
       normalizedName,
       nameTokens,
       normalizedOfficial,
+      normalizedAliases,
+      aliasTokens,
       normalizedCode,
       normalizedCapitals,
       capitalTokens,
@@ -106,9 +121,27 @@ function evaluateCountryMatch(
     };
   }
 
+  // 1b. Exact curated country alias (ranks below exact canonical name / ISO code)
+  if (item.normalizedAliases.some((alias) => alias === normalizedQuery)) {
+    return {
+      country: item.country,
+      score: SEARCH_SCORE.EXACT_ALIAS,
+      matchSource: 'exact_alias',
+    };
+  }
+
   // 2. Country common name prefix
   if (item.normalizedName.startsWith(normalizedQuery)) {
     return { country: item.country, score: SEARCH_SCORE.NAME_PREFIX, matchSource: 'name_prefix' };
+  }
+
+  // 2b. Country alias prefix
+  if (item.normalizedAliases.some((alias) => alias.startsWith(normalizedQuery))) {
+    return {
+      country: item.country,
+      score: SEARCH_SCORE.ALIAS_PREFIX,
+      matchSource: 'alias_prefix',
+    };
   }
 
   // 3. Exact capital city
@@ -135,12 +168,20 @@ function evaluateCountryMatch(
     };
   }
 
-  // 5. Country name or capital substring
+  // 5. Country name, alias, or capital substring
   if (item.normalizedName.includes(normalizedQuery)) {
     return {
       country: item.country,
       score: SEARCH_SCORE.NAME_SUBSTRING,
       matchSource: 'name_substring',
+    };
+  }
+
+  if (item.normalizedAliases.some((alias) => alias.includes(normalizedQuery))) {
+    return {
+      country: item.country,
+      score: SEARCH_SCORE.ALIAS_SUBSTRING,
+      matchSource: 'alias_substring',
     };
   }
 

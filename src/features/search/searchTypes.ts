@@ -13,10 +13,13 @@ export type SearchMatchSource =
   | 'none'
   | 'exact_name'
   | 'exact_code'
+  | 'exact_alias'
   | 'name_prefix'
+  | 'alias_prefix'
   | 'exact_capital'
   | 'capital_prefix'
   | 'name_substring'
+  | 'alias_substring'
   | 'capital_substring'
   | 'official_name'
   | 'multi_token'
@@ -29,6 +32,8 @@ export interface IndexedCountry {
   normalizedName: string;
   nameTokens: string[];
   normalizedOfficial: string | null;
+  normalizedAliases: string[];
+  aliasTokens: string[];
   normalizedCode: string;
   normalizedCapitals: string[];
   capitalTokens: string[];

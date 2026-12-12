@@ -3,14 +3,39 @@ import type { CountrySummary } from '@/features/countries/countryTypes';
 export const COUNTRIES_FIXTURE: readonly CountrySummary[] = [
   {
     code: 'CIV',
-    name: { common: "Côte d'Ivoire", official: "Republic of Côte d'Ivoire" },
+    // Matches live https://countries.dev record where name is "Ivory Coast"
+    name: { common: 'Ivory Coast', official: null },
     capitals: ['Yamoussoukro'],
     region: 'Africa',
     population: 28160542,
     flag: {
       url: 'https://flagcdn.com/w320/ci.png',
       svgUrl: 'https://flagcdn.com/ci.svg',
-      alt: "Flag of Côte d'Ivoire",
+      alt: 'Flag of Ivory Coast',
+    },
+  },
+  {
+    code: 'GBR',
+    name: { common: 'United Kingdom', official: null },
+    capitals: ['London'],
+    region: 'Europe',
+    population: 67215293,
+    flag: {
+      url: 'https://flagcdn.com/w320/gb.png',
+      svgUrl: 'https://flagcdn.com/gb.svg',
+      alt: 'Flag of United Kingdom',
+    },
+  },
+  {
+    code: 'TUR',
+    name: { common: 'Turkey', official: null },
+    capitals: ['Ankara'],
+    region: 'Asia',
+    population: 84339067,
+    flag: {
+      url: 'https://flagcdn.com/w320/tr.png',
+      svgUrl: 'https://flagcdn.com/tr.svg',
+      alt: 'Flag of Turkey',
     },
   },
   {

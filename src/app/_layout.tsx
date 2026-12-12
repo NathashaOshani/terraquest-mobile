@@ -15,8 +15,11 @@ import { selectIsAuthenticated } from '@/features/auth/authSlice';
 import { useAuthSessionBootstrap } from '@/features/auth/useAuthSessionBootstrap';
 import {
   hydrateOnboardingPreference,
+  resolvePostWelcomeRoute,
   selectHasCompletedOnboarding,
+  selectHasDismissedWelcome,
   selectIsOnboardingHydrated,
+  selectWelcomeExitDestination,
 } from '@/features/onboarding/onboardingSlice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { StoreProvider } from '@/store/StoreProvider';
@@ -32,6 +35,8 @@ function RootNavigator() {
   const isOnboardingHydrated = useAppSelector(selectIsOnboardingHydrated);
   const hasCompletedOnboarding = useAppSelector(selectHasCompletedOnboarding);
   const isAppearanceHydrated = useAppSelector(selectIsAppearanceHydrated);
+  const hasDismissedWelcome = useAppSelector(selectHasDismissedWelcome);
+  const welcomeExitDestination = useAppSelector(selectWelcomeExitDestination);
 
   useEffect(() => {
     if (!isOnboardingHydrated) {
@@ -77,7 +82,11 @@ function RootNavigator() {
     );
   }
 
-  const unauthenticatedEntry = hasCompletedOnboarding ? '/(auth)/login' : '/(auth)/welcome';
+  const postWelcomeRoute = resolvePostWelcomeRoute({
+    isAuthenticated,
+    hasCompletedOnboarding,
+    requestedDestination: welcomeExitDestination,
+  });
 
   return (
     <>
@@ -88,13 +97,24 @@ function RootNavigator() {
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       >
-        <Stack.Protected guard={!isAuthenticated} redirectTo="/(app)/(tabs)">
+        <Stack.Protected guard={!hasDismissedWelcome} redirectTo={postWelcomeRoute}>
+          <Stack.Screen name="welcome" />
+        </Stack.Protected>
+        <Stack.Protected
+          guard={hasDismissedWelcome && !isAuthenticated}
+          redirectTo={!hasDismissedWelcome ? '/welcome' : '/(app)/(tabs)'}
+        >
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
-        <Stack.Protected guard={isAuthenticated} redirectTo={unauthenticatedEntry}>
+        <Stack.Protected
+          guard={hasDismissedWelcome && isAuthenticated}
+          redirectTo={!hasDismissedWelcome ? '/welcome' : '/(auth)/login'}
+        >
           <Stack.Screen name="(app)" />
         </Stack.Protected>
-        <Stack.Screen name="+not-found" />
+        <Stack.Protected guard={hasDismissedWelcome} redirectTo="/welcome">
+          <Stack.Screen name="+not-found" />
+        </Stack.Protected>
       </Stack>
     </>
   );

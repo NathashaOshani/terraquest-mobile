@@ -1,6 +1,6 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { AppButton } from '@/components/ui/AppButton';
@@ -13,7 +13,7 @@ import {
   getEditorialPhoto,
 } from '@/features/media/destinationMediaHelpers';
 import type { EditorialMediaKey } from '@/features/media/destinationMediaTypes';
-import { completeOnboardingPreference } from '@/features/onboarding/onboardingSlice';
+import { completeOnboardingPreference, resetWelcomeState } from '@/features/onboarding/onboardingSlice';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useAppDispatch } from '@/store/hooks';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -93,8 +93,33 @@ export function OnboardingScreen() {
   const handleBack = useCallback(() => {
     if (!isFirstStep) {
       setStepIndex((current) => Math.max(current - 1, 0));
+    } else {
+      // First step: go back to Welcome, restoring Welcome state
+      dispatch(resetWelcomeState());
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/welcome');
+      }
     }
-  }, [isFirstStep]);
+  }, [isFirstStep, dispatch, router]);
+
+  // Handle Android system back button on first step → Welcome
+  useFocusEffect(
+    useCallback(() => {
+      if (!isFirstStep) {
+        return undefined;
+      }
+
+      const onBackPress = () => {
+        handleBack();
+        return true; // Prevent default back behavior
+      };
+
+      const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+      return () => subscription.remove();
+    }, [isFirstStep, handleBack]),
+  );
 
   return (
     <ScreenContainer scrollable contentStyle={styles.scrollContent}>
@@ -241,16 +266,18 @@ export function OnboardingScreen() {
                       { gap: theme.spacing.sm },
                     ]}
                   >
-                    {!isFirstStep ? (
-                      <AppButton
-                        label="Back"
-                        variant="secondary"
-                        leadingIcon="arrow-left"
-                        fullWidth={isSmallMobile}
-                        accessibilityLabel="Go back to previous onboarding step"
-                        onPress={handleBack}
-                      />
-                    ) : null}
+                    <AppButton
+                      label="Back"
+                      variant="secondary"
+                      leadingIcon="arrow-left"
+                      fullWidth={isSmallMobile}
+                      accessibilityLabel={
+                        isFirstStep
+                          ? 'Go back to Welcome screen'
+                          : 'Go back to previous onboarding step'
+                      }
+                      onPress={handleBack}
+                    />
                     <View style={isSmallMobile ? styles.fullWidth : styles.nextButtonFlex}>
                       <AppButton
                         label="Next"

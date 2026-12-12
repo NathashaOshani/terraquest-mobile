@@ -11,6 +11,12 @@ import { FavouriteButton } from '@/features/favourites/FavouriteButton';
 import { hydrateFavourites, selectFavouriteIds } from '@/features/favourites/favouritesSlice';
 import { DestinationImage } from '@/features/media/DestinationImage';
 import { getDestinationHeroPhoto } from '@/features/media/destinationMediaHelpers';
+import {
+  hydrateOnboarding,
+  selectHasDismissedWelcome,
+  selectWelcomeExitDestination,
+} from '@/features/onboarding/onboardingSlice';
+import { WelcomeScreen } from '@/features/onboarding/WelcomeScreen';
 import { createAppStore } from '@/store/store';
 import { COUNTRIES_FIXTURE } from '../fixtures/countriesFixture';
 
@@ -117,5 +123,54 @@ describe('Critical UI Component Interactions', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Reset all filters' }));
     expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
+  it('WelcomeScreen adapts actions for new, returning logged-out, and returning authenticated sessions', async () => {
+    // 1. First-time user sees Get started -> Onboarding
+    const firstTimeStore = createAppStore();
+    firstTimeStore.dispatch(hydrateOnboarding({ completed: false }));
+    await render(
+      <Provider store={firstTimeStore}>
+        <WelcomeScreen />
+      </Provider>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Get started with TerraQuest onboarding' }));
+    expect(selectHasDismissedWelcome(firstTimeStore.getState())).toBe(true);
+    expect(selectWelcomeExitDestination(firstTimeStore.getState())).toBe('/(auth)/onboarding');
+
+    // 2. Returning logged-out user sees Sign in -> Login
+    const returningLoggedOutStore = createAppStore();
+    returningLoggedOutStore.dispatch(hydrateOnboarding({ completed: true }));
+    await render(
+      <Provider store={returningLoggedOutStore}>
+        <WelcomeScreen />
+      </Provider>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in to TerraQuest' }));
+    expect(selectHasDismissedWelcome(returningLoggedOutStore.getState())).toBe(true);
+    expect(selectWelcomeExitDestination(returningLoggedOutStore.getState())).toBe('/(auth)/login');
+
+    // 3. Returning authenticated user sees Continue to Discover -> Discover without re-login
+    const authedStore = createAppStore();
+    authedStore.dispatch(hydrateOnboarding({ completed: true }));
+    authedStore.dispatch(
+      setSession({
+        id: 1,
+        username: 'emilys',
+        email: 'emily@example.test',
+        firstName: 'Emily',
+        lastName: 'Johnson',
+      }),
+    );
+    await render(
+      <Provider store={authedStore}>
+        <WelcomeScreen />
+      </Provider>,
+    );
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Continue to Discover Home as Emily' }),
+    );
+    expect(selectHasDismissedWelcome(authedStore.getState())).toBe(true);
+    expect(selectWelcomeExitDestination(authedStore.getState())).toBe('/(app)/(tabs)');
   });
 });

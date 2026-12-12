@@ -2,7 +2,10 @@ import { clearSession, setAuthError, setSession } from '@/features/auth/authSlic
 import type { AuthUser } from '@/features/auth/authTypes';
 import { hydrateFavouritesFromStorage } from '@/features/favourites/favouritesPersistenceMiddleware';
 import { resetFavouritesState } from '@/features/favourites/favouritesSlice';
-import { completeOnboardingPreference } from '@/features/onboarding/onboardingSlice';
+import {
+  completeOnboardingPreference,
+  resetWelcomeState,
+} from '@/features/onboarding/onboardingSlice';
 import { hydrateRecentlyViewedFromStorage } from '@/features/recently-viewed/recentlyViewedPersistenceMiddleware';
 import { resetRecentlyViewedState } from '@/features/recently-viewed/recentlyViewedSlice';
 import { authApi } from '@/services/api/authApi';
@@ -240,6 +243,7 @@ export async function logoutSession(
   dispatch(clearSession());
   dispatch(resetFavouritesState());
   dispatch(resetRecentlyViewedState());
+  dispatch(resetWelcomeState());
   dispatch(authApi.util.resetApiState());
 
   if (!clearResult.ok) {
