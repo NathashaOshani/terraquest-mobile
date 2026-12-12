@@ -64,6 +64,7 @@ describe('Smart Search Engine, Filters, Debounce & History', () => {
       expect(searchIndexedCountries(index, 'Europe').map((r) => r.country.code)).toEqual([
         'FRA',
         'DEU',
+        'GBR',
       ]);
       expect(searchIndexedCountries(index, 'asia bangkok')[0].country.code).toBe('THA');
       expect(searchIndexedCountries(index, 'cote d ivoire')[0].country.code).toBe('CIV');
@@ -128,7 +129,7 @@ describe('Smart Search Engine, Filters, Debounce & History', () => {
     it('sorts by name asc/desc and population desc/asc with unavailable population always sorted last', () => {
       const base = searchIndexedCountries(index, '');
       expect(sortSearchResults(base, 'name_asc', false)[0].country.code).toBe('ATA');
-      expect(sortSearchResults(base, 'name_desc', false)[0].country.code).toBe('THA');
+      expect(sortSearchResults(base, 'name_desc', false)[0].country.code).toBe('GBR');
 
       const popDesc = sortSearchResults(base, 'population_desc', false).map((r) => r.country.code);
       expect(popDesc[0]).toBe('JPN');
@@ -136,7 +137,43 @@ describe('Smart Search Engine, Filters, Debounce & History', () => {
 
       const popAsc = sortSearchResults(base, 'population_asc', false).map((r) => r.country.code);
       expect(popAsc[0]).toBe('LKA');
-      expect(popAsc[popAsc.length - 1]).toBe('ATA');
+      expect(popAsc[popDesc.length - 1]).toBe('ATA');
+    });
+  });
+
+  describe('Bug 01 regression: Country alias matching (live CIV record & alternatives)', () => {
+    it('matches live CIV ("Ivory Coast") via Côte d’Ivoire, Cote d\'Ivoire, Cote, Ivory Coast, and CIV', () => {
+      // Curly apostrophe + diacritic
+      expect(searchIndexedCountries(index, 'Côte d’Ivoire')[0].country.code).toBe('CIV');
+      // Straight apostrophe
+      expect(searchIndexedCountries(index, "Cote d'Ivoire")[0].country.code).toBe('CIV');
+      // Partial alias prefix
+      expect(searchIndexedCountries(index, 'Cote')[0].country.code).toBe('CIV');
+      // Canonical live API name
+      expect(searchIndexedCountries(index, 'Ivory Coast')[0].country.code).toBe('CIV');
+      // ISO alpha-3 code
+      expect(searchIndexedCountries(index, 'CIV')[0].country.code).toBe('CIV');
+    });
+
+    it('supports curated alternative country names without duplicating results or overriding exact names', () => {
+      expect(searchIndexedCountries(index, 'UK')[0].country.code).toBe('GBR');
+      expect(searchIndexedCountries(index, 'Britain')[0].country.code).toBe('GBR');
+      expect(searchIndexedCountries(index, 'Ceylon')[0].country.code).toBe('LKA');
+      expect(searchIndexedCountries(index, 'Türkiye')[0].country.code).toBe('TUR');
+
+      // No duplicate country entries in results
+      const results = searchIndexedCountries(index, 'c');
+      const uniqueCodes = new Set(results.map((r) => r.country.code));
+      expect(uniqueCodes.size).toBe(results.length);
+
+      // Exact canonical name (score 1000) outranks exact alias (score 920)
+      const competitionIndex = buildCountrySearchIndex([
+        { ...COUNTRIES_FIXTURE[0], code: 'GBR', name: { common: 'United Kingdom', official: null } },
+        { ...COUNTRIES_FIXTURE[0], code: 'ZZZ', name: { common: 'Britain', official: null } },
+      ]);
+      const ranked = searchIndexedCountries(competitionIndex, 'Britain');
+      expect(ranked.map((r) => r.country.code)).toEqual(['ZZZ', 'GBR']);
+      expect(ranked[0].score).toBeGreaterThan(ranked[1].score);
     });
   });
 

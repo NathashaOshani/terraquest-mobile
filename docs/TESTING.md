@@ -31,7 +31,10 @@ tests/
     onboarding/onboarding.test.ts
   integration/
     accountIsolation.test.ts
+    countryCard.test.tsx
+    startupNavigation.test.tsx
     uiInteractions.test.tsx
+    welcomePresentation.test.tsx
   fixtures/
     countriesFixture.ts
   mocks/
@@ -42,12 +45,14 @@ tests/
 
 ## Verified Results
 
-- **Test Suites:** `11 passed, 11 total` (`0` failed, `0` skipped)
-- **Tests:** `46 passed, 46 total` (`0` failed, `0` skipped)
-- **Determinism:** Verified across consecutive runs (`3.25 s` and `3.232 s`; final post-edit run `3.619 s`) with zero open handles or unhandled rejections.
+- **Test Suites:** `13 passed, 13 total` (`0` failed, `0` skipped)
+- **Tests:** `64 passed, 64 total` (`0` failed, `0` skipped — includes `2` Bug 01 country-alias regression tests, `3` permanent Welcome startup & UI flow tests, `welcomePresentation.test.tsx`, `startupNavigation.test.tsx`, and `countryCard.test.tsx`)
+- **Determinism:** Verified post-dependency-update (`~10 s` standard run, `~77 s` coverage run) with zero open handles or unhandled rejections.
 - **Measured Coverage (`npm run test:coverage`):**
-  - **Overall:** Statements `74.02%` (`932/1259`), Branches `57.6%` (`504/875`), Functions `80.75%` (`193/239`), Lines `74.06%` (`908/1226`)
-  - **Smart Search (`src/features/search`):** Statements `92.11%`, Branches `83.44%`, Functions `100%`, Lines `91.66%`
+  - **Overall:** Statements `75.9%` (`997/1314`), Branches `59.16%` (`549/928`), Functions `82.42%` (`211/256`), Lines `75.88%` (`969/1277`)
+- **Note on welcomePresentation.test.tsx:** This test file is discovered and executed by Jest (confirmed via `npm test` and `npm run test:coverage`). Any prior statement suggesting exclusion from Jest execution was inaccurate and is hereby corrected. The file is retained for the owner's upcoming commit.
+  - **Onboarding & Welcome (`src/features/onboarding`):** Statements `85.29%`, Branches `67.34%`, Functions `83.33%`, Lines `85.29%`
+  - **Smart Search (`src/features/search`):** Statements `92.69%`, Branches `84.51%`, Functions `100%`, Lines `92.15%` (`countryAliases.ts`: `100%`)
   - **Appearance (`src/features/appearance`):** Statements `93.54%`, Branches `82.92%`, Functions `88.88%`, Lines `95.08%`
   - **Destination Media (`src/features/media`):** Statements `93.93%`, Branches `68.75%`, Functions `92.3%`, Lines `93.93%`
   - **Countries (`src/features/countries`):** Statements `92.18%`, Branches `83.8%`, Functions `90.9%`, Lines `92.8%`

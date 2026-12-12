@@ -266,3 +266,14 @@ Served as 640px landscape thumbnails from Wikimedia Commons CDN with `expo-image
 ## Country Flags
 
 Country flags are fetched live from the provider-supplied URLs returned by `https://countries.dev` (FlagCDN / Wikimedia Commons) and rendered via `CountryFlagImage` with SVG-first loading, PNG fallback, and a neutral globe placeholder if unavailable.
+
+## Full-screen Welcome photograph
+
+`assets/travel/welcome-background.jpg` is the 3840 x 2560 Wikimedia thumbnail of the existing **Riffelsee with Matterhorn behind** photograph by **OlhaSolodenko**, licensed **CC BY-SA 4.0** (approximately 2.14 MiB).
+
+- Source: https://commons.wikimedia.org/wiki/File:Riffelsee_with_Matterhorn_behind.jpg
+- Download: https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Riffelsee_with_Matterhorn_behind.jpg/3840px-Riffelsee_with_Matterhorn_behind.jpg
+- License: https://creativecommons.org/licenses/by-sa/4.0
+- Display changes: resized by Wikimedia, cropped responsively using cover fitting, with a separate gradient overlay for text readability. No generated scenery, retouching, recolouring, or stretching. The photograph and its adaptations retain the same license.
+- In-app credit: the Welcome Screen's photo-credit button opens the author, title, source link, license link, and modification disclosure.
+- The original `welcome.jpg` and shared media registry remain unchanged.
