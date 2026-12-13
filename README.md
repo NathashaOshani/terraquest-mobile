@@ -2,151 +2,322 @@
 
 **Discover beyond borders.**
 
-TerraQuest is a cross-platform country discovery and travel wishlist mobile application built with React Native, Expo, TypeScript, and Expo Router.
+TerraQuest is a cross-platform mobile application for discovering countries and managing a personal travel wishlist. Built for IN3210 Mobile Applications Development (Assignment 2), the app demonstrates authentication, navigation, state management, persistent data, Smart Search, and theming in a real-world travel domain.
 
-## Project Context
+**Mandatory Twist:** Smart Search
+**Selected Bonus:** Persistent Dark Mode
+**Student Index:** 234218M
+
+## Application Screenshots
+
+### Required Assignment Screenshots
+
+| Login | Discover (Home) | Country Details |
+|-------|-----------------|-----------------|
+| ![Login screen](docs/screenshots/01-login.jpeg) | ![Discover screen](docs/screenshots/02-discover.jpeg) | ![Country details](docs/screenshots/03-country-details.jpeg) |
+
+| Favourites | Smart Search |
+|------------|--------------|
+| ![Favourites tab](docs/screenshots/04-favourites.jpeg) | ![Smart Search](docs/screenshots/05-smart-search.jpeg) |
+
+### Additional Screens
+
+| Welcome & Onboarding | Registration | Search Filters |
+|----------------------|--------------|----------------|
+| ![Welcome](docs/screenshots/06-welcome.jpeg) | ![Registration](docs/screenshots/07-registration.jpeg) | ![Search filters](docs/screenshots/08-search-filters.jpeg) |
+
+| Dark Mode | Profile | Appearance Settings |
+|-----------|---------|---------------------|
+| ![Dark mode](docs/screenshots/09-dark-mode.jpeg) | ![Profile](docs/screenshots/10-profile.jpeg) | ![Appearance](docs/screenshots/11-appearance.jpeg) |
+
+All 11 screenshots were captured from the running application on a physical Android device. No sensitive credentials or personal data are visible.
+
+## Core Features
+
+- **Authentication & Registration**: Login with DummyJSON (`POST /auth/login`) and simulated registration (`POST /users/add`) with form validation and onboarding flow. Simulated registration creates a local session only; no permanent external account is created on DummyJSON.
+- **Welcome & Onboarding**: First-time user experience with persistent completion state.
+- **Discover**: Browse 250 country and territory records (at the time of verification) with cards showing flags, names, and regions. Supports loading, error, and empty states.
+- **Country Details**: Independent data loading by ISO alpha-3 code with favourite toggle.
+- **Persistent Favourites**: Add/remove favourites from list or details view. Survives app restarts and supports multi-account isolation.
+- **Profile & Account Management**: View current user and logout.
+- **Recently Viewed**: Automatic tracking of viewed destinations.
+- **Destination Photography**: High-quality images from Wikimedia Commons with attribution.
+- **Appearance Preferences**: Light, Dark, and System modes with persistent storage.
+
+## Mandatory Twist — Smart Search
+
+The Smart Search implementation provides a responsive, typo-tolerant search experience over the full country catalog without repeated network requests.
+
+**Core Behaviours (Assignment Requirements):**
+- 300 ms debounced input to avoid excessive filtering on every keystroke.
+- Filter chips for region and "Saved only".
+- Clear empty state when no results match the current query and filters.
+
+**Additional Enhancements:**
+- Text normalization and country alias registry (`countryAliases.ts`) for common alternative names (e.g., "Côte d'Ivoire", "Ivory Coast", "Cote d'Ivoire").
+- Exact, partial, and typo-tolerant matching with relevance ranking.
+- Sorting options and search history suggestions.
+- Dedicated Search tab with persistent recent searches.
+
+**Why local search?**
+All 250 country and territory records are fetched once via RTK Query and cached. Subsequent searches operate on the in-memory catalog, delivering instant results while respecting rate limits. Smart Search requires the catalog to be loaded; full offline-first operation is not implemented.
+
+```mermaid
+flowchart TD
+    Input[SearchInput onChangeText] -->|300ms debounce| Debounce[useDebouncedValue]
+    Debounce --> LoadCheck{Catalog loaded?}
+    LoadCheck -->|No| Fetch[RTK Query fetches catalog]
+    LoadCheck -->|Yes| Normalize[normalize + toLowerCase]
+    Fetch --> Normalize
+    Normalize --> Match{alias / canonical / capital / code match?}
+    Match -->|Yes| Expand[Expand aliases + canonical names]
+    Match -->|No| Partial[Bounded typo-tolerant partial match]
+    Expand --> Filter[Apply region + savedOnly filters]
+    Partial --> Filter
+    Filter --> Rank[Relevance ranking]
+    Rank --> Sort[Apply sort option]
+    Sort --> Render{Results?}
+    Render -->|Yes| Results[Render CountryCard list]
+    Render -->|No| Empty[Clear empty state message]
+```
+
+## Bonus Feature — Persistent Dark Mode
+
+TerraQuest supports Light, Dark, and System appearance modes. Semantic colour tokens are defined centrally in `theme/tokens.ts` and applied through `useAppTheme`. User preference is persisted via Redux and AsyncStorage and restored on launch.
+
+## Technology Stack
+
+| Category | Technology | Version / Purpose |
+|----------|------------|-------------------|
+| Framework | Expo SDK 58 + React Native | expo@58.1.3 (SDK major version 58) / Cross-platform mobile & web |
+| Navigation | Expo Router | File-based routing with auth groups and typed params |
+| State Management | Redux Toolkit + RTK Query | Global state + API caching |
+| Forms & Validation | React Hook Form + Zod | Login, registration, search |
+| Secure Storage (Native) | Expo SecureStore | Authentication tokens (Keychain/Keystore) |
+| Persistence (Non-sensitive) | AsyncStorage | Favourites, appearance, onboarding, search history |
+| Icons | @expo/vector-icons (Feather) | Consistent iconography |
+| Testing | Jest + React Native Testing Library | 64 tests across unit and integration |
+| Linting & Types | ESLint + TypeScript | Strict type safety and code quality |
+
+## Architecture Overview
+
+```
+Presentation Layer (src/components, src/app)
+          ↓
+Feature Modules (src/features/*)
+          ↓
+State & API (Redux + RTK Query)
+          ↓
+Services & Persistence
+    • DummyJSON authService + SecureStore (native) / in-memory (web)
+    • countriesApi (RTK Query)
+    • AsyncStorage adapters (favourites, appearance, etc.)
+```
+
+```mermaid
+flowchart TD
+    subgraph Presentation["Presentation & Navigation"]
+        ExpoRouter["Expo Router\n(src/app)"]
+        UI["UI Components\n(src/components)"]
+    end
+
+    subgraph Features["Feature Modules"]
+        AuthFeat["auth/*"]
+        CountryFeat["countries/*"]
+        FavFeat["favourites/*"]
+        SearchFeat["search/*"]
+        AppearFeat["appearance/*"]
+    end
+
+    subgraph StateMgmt["State Management"]
+        RTK["Redux Toolkit Store"]
+        RTKQ["RTK Query\n(countriesApi)"]
+    end
+
+    subgraph AuthLayer["Authentication Layer"]
+        AuthService["authService.ts\n(DummyJSON POST /auth/login)"]
+        SecureStoreNative["Expo SecureStore\n(native)"]
+        MemoryWeb["In-Memory Storage\n(web)"]
+    end
+
+    subgraph CountryAPI["External Country API"]
+        APICountries["APICountries\n(countries.dev)"]
+    end
+
+    subgraph PersistenceLayer["AsyncStorage Persistence"]
+        UserScoped["User-Scoped\n(Favourites, Search History,\nRecently Viewed)"]
+        DeviceScoped["Device-Level\n(Appearance, Onboarding)"]
+    end
+
+    ExpoRouter --> AuthService
+    AuthService --> SecureStoreNative
+    AuthService --> MemoryWeb
+    Discover[DiscoverScreen] --> RTKQ
+    RTKQ --> APICountries
+    Favourites[Favourites] --> UserScoped
+    SearchHistory[Search History] --> UserScoped
+    AppearancePref[Appearance] --> DeviceScoped
+    Onboarding[Onboarding] --> DeviceScoped
+    RTK --> UserScoped
+    RTK --> DeviceScoped
+```
+
+**Key Distinctions:**
+- Authentication uses a dedicated service (`authService.ts`) with platform-specific token storage.
+- Country data uses RTK Query for caching and loading states.
+- Non-sensitive data uses AsyncStorage: user-scoped keys (favourites, search history, recently viewed) for account isolation; device-level keys (appearance preference, onboarding completion) apply across accounts on the same device.
+
+## Project Structure
+
+```
+terraquest-mobile/
+├── src/
+│   ├── app/                    # Expo Router screens (auth + protected groups)
+│   ├── components/             # Reusable UI components
+│   ├── features/               # Feature modules (auth, countries, favourites, search, appearance)
+│   ├── hooks/                  # Custom hooks (responsive layout, debounce)
+│   ├── services/               # API clients, storage adapters, auth service
+│   ├── store/                  # Redux store + middleware
+│   └── theme/                  # Design tokens and theming
+├── tests/                      # Jest unit and integration tests
+├── docs/                       # QA reports, screenshots, credits
+└── package.json
+```
+
+## State Management Choice
+
+Redux Toolkit + RTK Query was selected for the following reasons:
+
+- **RTK Query** automatically manages loading, error, and success states for the countries API, provides built-in caching, and eliminates repetitive fetch logic. It is more maintainable than manually written thunks for read-heavy data.
+- **Redux Toolkit** provides predictable global state for favourites, authentication status, appearance preference, and recently viewed items. It offers excellent TypeScript support and DevTools integration.
+- **Comparison**: Manual thunks require more boilerplate for caching and loading states. Redux-Saga introduces additional complexity and a separate mental model that was unnecessary for this scope.
+
+Persistence logic is intentionally separated from API caching so that favourites and appearance survive logout and app restarts independently of network data.
+
+## API Selection Justification
+
+**Country Data:** APICountries (`https://countries.dev`) was selected during early development after browser testing showed integration friction with the alternative REST Countries endpoint. It returns the required fields (name, region, capital, population, flags, etc.) in a clean JSON structure with no CORS restrictions in browser/Expo environments. No claim is made regarding long-term API stability.
+
+**Authentication:** DummyJSON (`https://dummyjson.com`) provides a simple, free authentication endpoint suitable for demonstration. Registration is simulated locally; newly registered users are not persisted on the DummyJSON service.
+
+## Installation and Setup
+
+**Prerequisites:** Node.js 18+, Expo CLI or Expo Go app, Git.
+
+```bash
+git clone https://github.com/NathashaOshani/terraquest-mobile.git
+cd terraquest-mobile
+npm ci
+```
+
+**Running the App**
+
+```bash
+# Start development server
+npx expo start
+
+# Run on physical device (Expo Go)
+# Scan the QR code from the terminal or Expo Dev Tools
+
+# Run in web browser
+npx expo start --web
+```
+
+**Public Demo Credentials (DummyJSON)**
+Username: `emilys`
+Password: `emilyspass`
+
+These are public demonstration credentials provided by DummyJSON for testing.
+
+**Quality Commands**
+
+```bash
+npm test                  # Run all 64 tests
+npm run test:coverage     # Coverage report
+npm run typecheck         # TypeScript check
+npm run lint              # ESLint
+npx expo-doctor           # Expo environment verification
+npx expo install --check  # Verify SDK-compatible dependency versions
+```
+
+## Key Decisions
+
+### 1. Redux Toolkit and RTK Query
+
+I chose Redux Toolkit to manage shared application state easily. I used RTK Query to simplify API caching and handle loading and error states without writing repetitive code.
+
+### 2. Feature-based Architecture
+
+I chose a feature-based folder structure to organize the code separately for each feature. This makes it easier to find relevant files, maintain the application, and add new features in the future.
+
+### 3. Local Debounced Smart Search
+
+I chose local search to reduce unnecessary API requests, save network data, and provide faster search results using the already loaded country catalog. I implemented a 300 ms debounce to process the search after the user stops typing for 300 milliseconds. This reduces unnecessary processing and improves application performance and user experience.
+
+### 4. SecureStore and AsyncStorage
+
+I chose SecureStore to securely store sensitive data such as authentication tokens on native devices. I used AsyncStorage to store and retrieve non-sensitive data such as favourites and user preferences. Separating these storage methods improves application security and simplifies data management.
+
+### 5. Expo Router
+
+I chose Expo Router because file-based routing makes it easier to manage screens and navigation. Protected routes prevent unauthenticated users from accessing restricted screens. Organizing routes according to the folder structure also makes the code easier to maintain and allows new screens to be added easily.
+
+## Testing and Quality Assurance
+
+**Automated Verification (Latest Run)**
+- Jest: **13 suites, 64/64 tests passed**
+- TypeScript: **0 errors**
+- ESLint: **0 errors / warnings**
+- Expo Doctor: **20/20 checks passed**
+- Production Web Export: Successful
+
+**Coverage**
+- Statements: 75.90%
+- Branches: 59.16%
+- Functions: 82.42%
+- Lines: 75.88%
+
+**Manual Verification**
+- Initial Browser QA: 18/18 (owner)
+- Physical Android (Expo Go): 18/18 (owner)
+- Final Browser Regression: 29/29 (owner)
+- Post-dependency-update Smoke Test: 22/22 (owner-confirmed)
+
+Full details are available in [`docs/FINAL_QA_REPORT.md`](docs/FINAL_QA_REPORT.md) and [`docs/TESTING.md`](docs/TESTING.md).
+
+## Known Limitations and Security
+
+- DummyJSON registration is simulated; new accounts are not persisted on the external service.
+- Web platform stores authentication tokens in memory only (no SecureStore equivalent in browser context).
+- Live country data and remote photographs require an internet connection.
+- iOS physical device scenarios were not manually verified.
+- Fresh-install onboarding edge case on native was not exhaustively tested.
+- The Task 14 production dependency audit (`npm audit --omit=dev`) reported 20 moderate-severity findings. No high or critical findings were reported. Many findings involve build and dependency tooling. Runtime impact has not been independently established. Automated remediation was intentionally not applied.
+
+This application is an educational project and has not undergone professional security certification.
+
+## Image Credits
+
+All destination photographs are attributed in [`docs/IMAGE_CREDITS.md`](docs/IMAGE_CREDITS.md). Licensing information is preserved.
+
+## AI Usage
+
+See [`AI_USAGE.md`](AI_USAGE.md) for a complete record of AI assistance during development, including instances where the owner identified and corrected AI-generated output.
+
+## Demo Video
+
+The owner will record the required demonstration video (≈3 minutes) in the next step.
+
+## Assignment Information
 
 - **Module:** IN3210 Mobile Applications Development
 - **Assignment:** Assignment 2 — Build Your Own Discovery App
-- **Student Index Number:** 234218M
-- **Assigned Domain:** Travel & Countries
+- **Student Index:** 234218M
+- **Domain:** Travel & Countries
 - **Mandatory Twist:** Smart Search
-- **Repository:** `https://github.com/NathashaOshani/terraquest-mobile.git`
+- **Selected Bonus:** Persistent Dark Mode
 
-## Current Status
+---
 
-- **Task 01 (Project Initialization):** Complete and verified.
-- **Task 02 (Project Architecture & Design System):** Complete and visually approved.
-- **Task 03 (Redux Toolkit, RTK Query & Storage Architecture):** Complete and verified.
-- **Task 04 (Production Navigation Architecture):** Complete and verified.
-- **Task 05 (Premium Authentication Experience & Secure Session Management):** Complete and verified (including hydration fix).
-- **Task 06 (Production Country API Integration):** Complete and verified (`https://countries.dev`).
-- **Task 07 (Premium Country Discovery Home Screen):** Complete and verified.
-- **Task 08 (Premium Country Details Experience):** Complete and verified.
-- **Task 09 (Advanced Favourites & Personal Collection):** Complete and verified.
-- **Task 10 (Advanced Smart Search & Filters — Mandatory Twist):** Complete and verified (including scroll-position preservation UX fix).
-- **Task 11 (Premium App Experience & Personalization):** Complete and verified (including native flag-container layout fix).
-- **Task 12 (Persistent Dark Mode & Appearance Settings — Assignment Bonus Feature):** Complete and verified.
-- **Task 12B (Premium Visual, Global Photography & Navigation Transformation):** Complete and verified (`228/250` destinations, `91.2%` coverage).
-- **Task 13 (Automated Testing & Regression Protection):** Complete and verified (`11` suites, `46` tests).
-- **Task 14 (Final Quality Assurance & Production Readiness):** Complete. Post-dependency-update verification: `13/13` suites, `64/64` tests passed (`welcomePresentation.test.tsx` confirmed executed — prior exclusion statement corrected), 75.9% coverage, all CLI checks (typecheck/lint/expo-doctor/export) exit 0; manual QA results preserved & distinguished; see FINAL_QA_REPORT.md for traceability & recommended smoke tests (browser/Android: nav, auth, Welcome, logout, favourites persistence).
-
-## Premium Visual, Global Photography & Four-Tab Navigation Architecture (Task 12B)
-
-- **4-Tier Hybrid Destination Photography (`src/features/media/`, `assets/travel/`, `docs/IMAGE_CREDITS.md`):**
-  1. **Tier 1 (Local Curated — `destinationMediaRegistry.ts`):** `16` verified ISO alpha-3 countries (`LKA`, `JPN`, `FRA`, `CHE`, `ITA`, `AUS`, `EGY`, `GRC`, `PER`, `CAN`, `NZL`, `ISL`, `IND`, `BRA`, `JOR`, `NOR`) + `4` editorial Welcome/Onboarding scenes (`20` local JPEGs, `3.57 MB` total).
-  2. **Tier 2 (Remote Verified Manifest — `destinationMediaManifest.ts`):** `212` additional countries & territories matched via authoritative Wikidata ISO 3166-1 alpha-3 (`wdt:P298`) -> capital/entity associations and individually license-verified on Wikimedia Commons (CC0 / Public Domain / CC BY / CC BY-SA, 640px landscape JPEG thumbnails, `0 MB` added bundle size).
-  3. **Tier 3 & 4 (Flag & Placeholder Fallback):** The remaining `22` territories cleanly render their verified country flag via `CountryFlagImage` (and neutral globe placeholder if a flag also fails)—never displaying unrelated imagery.
-  - Kept strictly separate from `CountrySummary` / `CountryDetails` API models. All 232 media records (20 local + 212 remote) are documented with creator, license URL, and Wikimedia Commons source in `docs/IMAGE_CREDITS.md`.
-  - `DestinationImage.tsx` uses `expo-image` (`contentFit="cover"`, `cachePolicy="memory-disk"`, explicit bounded heights, key-based error-state reset) and `ExploreByRegionSection.tsx` renders photographic region tiles for all 6 regions (`Africa`, `Americas`, `Asia`, `Europe`, `Oceania`, `Antarctic`).
-- **Four-Tab Navigation (`src/app/(app)/(tabs)/_layout.tsx`):**
-  - **Discover** (`compass`), **Search** (`search`), **Favourites** (`heart`), and **Profile** (`user`) tabs with `320px`-safe icon/label sizing, `>=48dp` touch targets, preserved native horizontal icon-clipping fix, and Android safe-area handling.
-  - `Country Details` (`src/app/(app)/country/[id].tsx`) remains a protected stack screen accessible from all four tabs by ISO alpha-3 ID only.
-- **Dedicated Smart Search Screen (`src/features/search/SearchScreen.tsx`):**
-  - **Sticky SearchBar:** Mounted outside the virtualized `FlatList` so users can search anytime without scrolling to the top, preserving input focus, keyboard stability, and scroll position.
-  - **Collapsible Advanced Filters:** Compact `"Filters"` toggle with active badge count and collapsed active-filter summary pills; expands Region chips, `Saved only`, Sort modes, `Clear all`, and `Done` without remounting `SearchBar`.
-  - Accepts validated `region` route parameters (`parseSearchRegionParam`) from Discover's **Explore by Region** tiles.
-
-## Persistent Dark Mode & Appearance Architecture (Task 12 — Bonus Feature)
-
-- **Preference vs. Resolved Theme (`src/theme/appearanceTypes.ts`, `src/theme/useAppTheme.ts`):**
-  - Keeps `AppearancePreference` (`'light' | 'dark' | 'system'`, default `'system'`) separate from `ResolvedAppearance` (`'light' | 'dark'`). System mode follows `useColorScheme()` and safely falls back to `'light'` if unavailable.
-  - `useAppTheme()` uses React 19 `useSyncExternalStore` so Expo Web SSR and initial client hydration deterministically render `lightTheme` with zero React hydration mismatches, then immediately apply the hydrated/system resolved theme.
-- **Persistence & Ordering (`src/services/storage/appearancePersistence.ts`, `src/features/appearance/`):**
-  - Stored under `terraquest:appearance:v1:app` as a device-level preference independent of auth tokens, favourites, search history, and recently viewed items—so the chosen theme survives app restarts and logouts.
-  - `appearancePersistenceMiddleware` serializes rapid `Light`/`Dark`/`System` changes through a FIFO write queue, protects against stale startup hydration via a monotonic revision counter, and surfaces `storageError` transparently if storage fails.
-- **Semantic Design Tokens & Contrast (`src/theme/tokens.ts`):**
-  - Layered dark forest palette (`#101B19` background, `#182A26` surface, `#203630` subtle surface, `#EFF8F2` primary text, `#ABC4B8` secondary text, `#69C6A0` primary accent with `#0B231F` dark text on primary buttons for 9.5:1 contrast, `#D9AF70` warm sand accent).
-  - Updated `FavouriteButton` and `ExploreByRegionSection` selected states to use `onPrimary` in Dark Mode so icons and labels maintain WCAG AA+ contrast.
-- **Profile Appearance Controls (`src/features/appearance/AppearanceSettingsCard.tsx`):**
-  - Accessible `radiogroup` inside `ProfileScreen` (`Light` / `Dark` / `System`, `>=48dp` targets, Feather `sun`/`moon`/`smartphone` icons, live System mode indicator).
-- **Navigation & Status Bar:**
-  - Root, `(auth)`, and `(app)` Stack layouts and `(tabs)` bottom tabs consume `useAppTheme()` for backgrounds, headers, borders, and `StatusBar` style (`'light'` in Dark Mode, `'dark'` in Light Mode). Note: Android system navigation bar button tint customization beyond Expo Go's defaults is a known Expo Go limitation.
-- **Deferred / Upcoming Features:** Real-world travel photography, photographic destination galleries, Sticky Search Bar, dedicated Search tab, collapsible search filters, and four-tab navigation (deferred to a future Premium Visual & Navigation Enhancement task); formal Jest test suite (Task 13).
-
-## Welcome, Onboarding & Personalization Architecture (Task 11)
-
-- **Welcome & First-Time Onboarding (`src/features/onboarding/`):**
-  - `WelcomeScreen.tsx` (`/(auth)/welcome`) introduces TerraQuest with `Get started` (opens onboarding) and `Sign in` (marks onboarding complete and opens Login).
-  - `OnboardingScreen.tsx` (`/(auth)/onboarding`) presents 3 concise steps (*"Discover the world."*, *"Find your next adventure."*, *"Make it yours."*) with accessible progress indicators, `Next`, `Back`, `Skip`, and Step 3 `"Get started"` / `"Create account"` actions.
-  - **Persistence (`src/services/storage/onboardingPersistence.ts`, `onboardingSlice.ts`):** Persists non-sensitive completion state under `terraquest:onboarding:v1:app` in AsyncStorage (strictly separate from auth tokens). Root bootstrap (`src/app/_layout.tsx`) hydrates both auth session and onboarding preference before mounting routes so there are no navigation flashes; restored valid native sessions take precedence over onboarding, first-time unauthenticated visitors land on Welcome, and returning/logged-out users land on Login.
-- **Visual Assets & Licensing (`src/features/onboarding/TravelEditorialArtwork.tsx`):**
-  - Uses original in-app geometric travel artwork authored specifically for TerraQuest with React Native primitives, Feather icons, and centralized brand tokens (`#103F38`, `#69C6A0`, `#D9AF70`, `#F5F7F2`). No third-party copyrighted travel photography or unverified external image URLs are used. Country flags remain live provider-supplied FlagCDN/Wikimedia assets via `CountryFlagImage`.
-- **Enhanced Discover Home (`src/features/countries/DiscoverScreen.tsx`, `discoverHelpers.ts`):**
-  - **Personalized Greeting & Profile Entry:** Displays the authenticated user's actual `firstName` and an accessible Profile entry button (`/(app)/profile`).
-  - **Destination of the Day (`DestinationOfTheDayCard.tsx`):** Deterministic daily selection via FNV-1a hash of the local `YYYY-MM-DD` date against the validated live catalog, navigating by ISO alpha-3 code only.
-  - **Explore by Region (`ExploreByRegionSection.tsx`):** Dynamic region tiles with exact live catalog counts wired directly to `useCountrySearch`'s `region` filter.
-  - **Surprise Me (`selectSurpriseCountry`):** Randomly selects a valid country while avoiding immediate repeats, disabled when no catalog is loaded.
-  - **Smart Search Preservation:** Curated discovery sections render below the Smart Search panel and hide cleanly when active search/filters are applied, preserving search input focus, scroll position, 300ms debouncing, and FlatList virtualization.
-- **Recently Viewed Destinations (`src/features/recently-viewed/`, `src/services/storage/recentlyViewedPersistence.ts`):**
-  - Records normalized ISO alpha-3 codes only after valid details load on `CountryDetailsScreen`, deduplicates with most-recently-viewed first, caps at 8, resolves metadata from existing RTK Query cache, and persists per user (`terraquest:recently-viewed:v1:<scope>`) with FIFO writes, stale-hydration guard, and in-memory reset on logout.
-- **Protected Profile Screen (`src/app/(app)/profile.tsx`, `src/features/profile/ProfileScreen.tsx`):**
-  - Protected stack screen (preserving the existing two-tab navigation) showing actual user full name, `@username`, email, validated avatar with initials fallback, live Saved and Recently Viewed counts, and real actions: *View saved destinations*, *Clear recently viewed history*, *Clear recent searches*, and *Sign out*.
-- **Deferred / Upcoming Features:** Sticky Search Bar, dedicated Search tab, collapsible search filters (deferred to a follow-up task); persistent Dark Mode (Task 12); formal Jest test suite (Task 13).
-
-## Smart Search & Filters Architecture (Mandatory Twist)
-
-- **Pure Search Engine (`src/features/search/`):**
-  - `searchNormalization.ts`: Normalizes whitespace, case, Unicode NFD diacritics (e.g., `Åland Islands`, `Côte d'Ivoire`), and punctuation/apostrophes without mutating original domain models. Implements bounded Damerau-Levenshtein edit distance (adjacent transpositions supported; disabled for queries `<4` characters and ISO codes; max distance `1` for `4–6` chars, `2` for `>=7` chars).
-  - `searchEngine.ts`: Pre-indexes the validated RTK Query `CountrySummary[]` catalog once (`buildCountrySearchIndex`) and ranks matches across 8 deterministic tiers (`EXACT_NAME` / `EXACT_CODE` `1000` > `NAME_PREFIX` `850` > `EXACT_CAPITAL` `750` > `CAPITAL_PREFIX` `650` > `NAME_SUBSTRING` `520` > `CAPITAL_SUBSTRING` `460` > `OFFICIAL_NAME` `410` / `MULTI_TOKEN` `400` > `REGION` `300` > bounded fuzzy name/capital `<=155`) with alphabetical + ISO alpha-3 tie-breaking.
-  - `searchFilters.ts`: Derives available region chips dynamically from the live catalog (`extractAvailableRegions`), combines text search with Region and `Saved only` (Redux `favouritesSlice`) filters, and supports `Relevance` (when a query is active), `Name A–Z`, `Name Z–A`, `Population: High`, and `Population: Low` (always sorting unavailable populations `<=0` last) without mutating the catalog.
-- **Debouncing & State (`useDebouncedValue.ts`, `useCountrySearch.ts`):**
-  - `300ms` debounce for typed queries with timer cleanup and instant `0ms` reset when cleared; zero network requests are fired per keystroke.
-  - Reusable hook architecture designed so a future Search tab (Task 11) can share the same engine and UI components.
-- **User-Scoped Recent Searches (`src/services/storage/searchHistoryPersistence.ts`):**
-  - Persists only explicitly submitted queries or selected suggestions under `terraquest:search-history:v1:<userScope>`, separate from favourites and strictly free of credentials/tokens. Deduplicated by normalized text, capped at 8, cleared in-memory on logout/account switch, with non-blocking error reporting.
-- **UI Components (`SearchBar.tsx`, `SearchSuggestions.tsx`, `RecentSearches.tsx`, `SearchFilterBar.tsx`):**
-  - Integrated into `DiscoverScreen.tsx` with `>=48dp` interactive targets, `keyboardShouldPersistTaps="handled"`, preserved scroll position and input focus across search/filter/sort updates, dynamic `"Showing X of Y destinations"` count, `"Clear all filters"`, and a polished `"No destinations found."` empty state.
-- **Performance:** Benchmarked against the live 250-country `https://countries.dev` catalog at ~`2.20 ms` one-time index build and ~`0.39 ms` average search/filter/sort per query.
-
-## Favourites & Personal Collection Architecture
-
-- **State & Storage (`src/features/favourites/`):**
-  - Redux `favouritesSlice` stores only normalized ISO alpha-3 `CountryCode[]`, `isHydrated`, `hydratedScope`, `lastUpdatedAt`, and `storageError` — never duplicating full country objects or storing auth secrets in AsyncStorage.
-  - User-scoped persistence (`terraquest:favourites:v1:user-<encodedId>`) runs via `favouritesPersistenceMiddleware` with a FIFO write queue, stale-hydration sequence guard, `resetFavouritesState` on logout/account switch, and explicit `storageError` reporting if a read or write fails.
-- **Reusable `FavouriteButton` (`src/features/favourites/FavouriteButton.tsx`):** Supports `'icon'` (48×48dp card button) and `'button'` (`"Save to favourites"` / `"Saved to favourites"` on Details) using Feather `heart` with distinct saved/unsaved theme states and disabled guard until authenticated and hydrated.
-- **Non-Nested Card Targets (`CountryCard.tsx`):** Renders the card body and `Details` button as separate sibling `<Pressable>` elements alongside `actionSlot` (`FavouriteButton`), preventing accidental navigation when toggling favourites on Web, Android, and iOS.
-- **Favourites Screen (`src/features/favourites/FavouritesScreen.tsx`):** Resolves saved IDs against cached `useGetCountriesQuery` data in **most-recently-saved-first** order (`resolveSavedCountries`), preserves any temporarily missing codes without deleting them, handles hydration/loading/error/empty states cleanly, and reuses `buildCountryGridItems` for equal-width multi-column rows.
-
-## Country Details Architecture
-
-- **Screen & Route (`src/app/(app)/country/[id].tsx` -> `src/features/countries/CountryDetailsScreen.tsx`):**
-  - Validates the dynamic `[id]` parameter via `parseCountryIdParam` (3-letter ISO alpha-3 only) and fetches independently using `useGetCountryByCodeQuery(requestedCode ?? skipToken)`.
-  - Prevents stale data from a previous country route from flashing under a new route (`data.code === requestedCode`).
-  - Configures a single native/web stack header via `<Stack.Screen options={...} />` with an accessible Back button (falling back to Discover when no back history exists) and a working Share button.
-  - Sections: Editorial Country Hero (preserving an integration point for Task 09's Save to Favourites action), Quick Facts (`Capital`, `Population`, `Area`, `Time zones`), Culture & Local Info (`Languages`, `Currencies`, complete `UTC time zone offsets`), Geography (`Region`, `Subregion`, qualified provider-listed neighbouring ISO codes), Related Destinations (`selectRelatedCountries` from cached `useGetCountriesQuery` without blocking main details), and an `"Explore more countries"` action.
-- **Shared Flag Renderer (`src/features/countries/CountryFlagImage.tsx`):** Shared between `CountryCard` and `CountryDetailsScreen` using `expo-image` (`contentFit="contain"`), SVG-first candidate ordering, PNG fallback, key-based error state reset, and neutral `globe` + ISO code placeholder.
-- **Cross-Platform Share (`src/features/countries/shareCountry.ts`):** Uses React Native `Share.share` on Android/iOS and SSR-safe Web Share API with clipboard fallback on Web, sharing only validated public country data without localhost links or private user information.
-
-## Country Discovery Screen Architecture
-
-- **Discover Screen (`src/features/countries/DiscoverScreen.tsx`):**
-  - Uses `ScreenContainer scrollable={false}` with a single virtualized `FlatList` whose `ListHeaderComponent` renders the Application Header (TerraQuest compass identity, authenticated user initials avatar & name, secure Sign out control), Compact Discovery Hero (`"A world waiting to be discovered."`), dynamic live summary (destinations & distinct regions derived from API data — never hardcoded), non-blocking refresh error banner (retaining cached data if a refresh fails), and the `"Explore countries"` section header with an accessible Web/mobile Refresh button.
-  - Responsive `FlatList` columns via hydration-safe `useResponsiveLayout()`: `1` column on mobile (`<=767px`), `2` columns on tablet (`768px–1023px`), and `3` columns on desktop (`>=1024px`, centered within `960px` max width), keyed by `countries-grid-${numColumns}` to prevent React Native's changing-`numColumns` error.
-  - States: `CountryCardSkeletonGrid` during initial loading, `ErrorState` with Retry on initial error, non-blocking refresh error banner when cached data exists, `EmptyState` with Refresh on genuine empty results, and `RefreshControl` for native pull-to-refresh.
-- **Reusable `CountryCard` (`src/features/countries/CountryCard.tsx`):** Consumes validated `CountrySummary` only; renders `16:10` flag `Image` with graceful `globe` + code fallback on missing/failed images, region pill, country name, formatted capital(s), locale-formatted population (`countryFormatters.ts`), `"Details"` affordance, optional `actionSlot` reserved for Task 09's Favourite toggle, and minimum `48dp` accessible touch target.
-- **Navigation:** Pressing any card navigates via `buildCountryDetailsHref(country.code)` (`/(app)/country/[id]`), passing only the validated ISO alpha-3 code.
-
-## Country Data API & Authentication Architecture
-
-- **Country API (`https://countries.dev`):** Selected after live verification confirmed `restcountries.com/v3.1` deprecation (`countries.version_deprecated`). Directly targets `https://countries.dev` (the canonical domain of `apicountries.com`) to avoid `www.apicountries.com`'s `301` redirect whose redirect response omitted `Access-Control-Allow-Origin` and caused browser CORS failures. Free, unauthenticated JSON API with zero redirects, `Access-Control-Allow-Origin: *`, live FlagCDN images, Zod validation (`countryTransformers.ts`), RTK Query query-result caching (`keepUnusedDataFor: 300`, 12s timeout), and zero `Authorization` headers.
-- **Authentication (DummyJSON):** React Hook Form + Zod (`authSchemas.ts`), direct-`fetch` `authService.ts` (`credentials: 'omit'`, never passing tokens/passwords through Redux or RTK Query), native `expo-secure-store`, web SSR-safe memory-only tokens, and user-scoped AsyncStorage favourites (`terraquest:favourites:v1:user-<encodedId>`).
-- **Public Demo Account:** `emilys` / `emilyspass`.
-
-## Setup & Commands
-
-```bash
-npm install
-npm start            # Start Expo development server
-npm run web          # Start web app (http://localhost:8081)
-npm run typecheck    # TypeScript strict check
-npm run lint         # Expo ESLint check
-npx expo-doctor      # Expo diagnostics
-npx expo install --check
-```
-
-## Testing with Expo Go
-
-1. Install **Expo Go** on Android (Play Store) or iOS (App Store).
-2. Connect phone and computer to the same Wi-Fi network.
-3. Run `npm start` (or `npx expo start --tunnel` if LAN is blocked) and scan the QR code.
+*Repository: https://github.com/NathashaOshani/terraquest-mobile*
+*Last updated: December 2026*

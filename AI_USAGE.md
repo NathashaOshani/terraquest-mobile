@@ -234,3 +234,105 @@ This document records the actual AI assistance used during the development of **
   - **Bug 01 Resolution (Smart Search Country Alias Matching):** User's manual browser QA caught that `"Côte d’Ivoire"`, `"Cote d'Ivoire"`, and `"Cote"` returned no match while `"Ivory Coast"` and `"CIV"` passed. Verified against live `https://countries.dev/alpha/CIV` that the API returns `name: "Ivory Coast"` (whereas our earlier unit fixture had `"Côte d'Ivoire"`). Created `src/features/search/countryAliases.ts` (10 validated ISO alpha-3 countries), integrated normalized aliases into `searchEngine.ts` (ranked below exact canonical names), updated the `CIV` fixture to match live API data, added 2 regression tests (`64/64` passing), and verified against the live 250-country API; manual browser retesting remains pending user confirmation.
   - **Permanent Welcome Screen Entry Flow:** Separated session-scoped `hasDismissedWelcome` and `welcomeExitDestination` from persistent `hasCompletedOnboarding` (`terraquest:onboarding:v1:app`) in `onboardingSlice.ts`, moved `welcome.tsx` to `src/app/welcome.tsx` with three coordinated `<Stack.Protected>` blocks (`welcome`, `(auth)`, `(app)`), updated `WelcomeScreen.tsx` and `+not-found.tsx` for new, returning logged-out, and returning authenticated sessions (preserving in-session background returns, tab navigation, and logout-to-Welcome behavior), added regression tests (`64/64` passing), and re-verified `test:coverage`, `typecheck`, `lint`, `expo-doctor`, `expo install --check`, `git diff --check`, and 8-route Expo Web SSR (`8093`).
   - No fabricated AI correction examples or testing evidence are included.
+
+---
+
+## Task 15 — Final Documentation & Submission Preparation
+
+**Documentation Preparation (Grok in VS Code)**
+
+- Performed mandatory source verification of actual implementation before editing any documentation:
+  - Confirmed `expo-secure-store` in `src/services/storage/tokenStorage.native.ts` for native auth tokens.
+  - Confirmed in-memory adapter in `src/services/storage/tokenStorage.web.ts` for web auth tokens.
+  - Confirmed dedicated `src/services/api/authService.ts` (DummyJSON `POST /auth/login`) separate from RTK Query.
+  - Confirmed `src/services/storage/favouritesPersistence.ts` uses AsyncStorage (user-scoped keys).
+  - Confirmed country alias file is `src/features/search/countryAliases.ts`.
+  - Confirmed alias regression tests reside in `tests/unit/search/smartSearch.test.ts`.
+  - Confirmed dedicated Search screen at `src/app/(app)/(tabs)/search.tsx`.
+  - Confirmed registration + onboarding flow in `src/app/(auth)/register.tsx` and `src/app/(auth)/onboarding.tsx`.
+  - Confirmed independent country details fetching via `useGetCountryByCodeQuery` in `CountryDetailsScreen.tsx`.
+  - Confirmed RTK Query (`countriesApi`) used only for country data, not authentication.
+- Created complete professional `README.md` with:
+  - All 11 actual screenshots organized into required and additional galleries.
+  - Accurate architecture diagram distinguishing Expo Router, auth service, SecureStore vs memory, RTK Query, and AsyncStorage scopes.
+  - Accurate Smart Search Mermaid diagram reflecting 300 ms debounce, cached catalog, normalization, alias/canonical/capital/code matching, bounded typo tolerance, relevance ranking, filtering, sorting, and empty state.
+  - Technology stack with correct package versions and purposes.
+  - State management explanation distinguishing RTK Query caching from Redux Toolkit shared state.
+  - API justification avoiding unsupported stability claims.
+  - Installation commands including `npx expo install --check`.
+  - Five Key Decisions drafted for owner review (explicit owner-review notice retained).
+  - Testing results clearly distinguishing automated vs owner-confirmed manual results.
+  - Known limitations accurately preserved.
+- Updated `PROJECT_STATUS.md` to reflect Task 15 phase, completed screenshot capture, documentation preparation, and pending owner actions (Key Decisions review, demo video, final integration).
+- Verified all 11 screenshot files exist in `docs/screenshots/` and contain no sensitive information.
+- Executed final verification commands:
+  - `npm test -- --watchAll=false --silent`: 13 suites, 64/64 tests passed (exit 0).
+  - `npm run typecheck`: 0 errors (exit 0).
+  - `npm run lint`: 0 errors/warnings (exit 0).
+  - `git diff --check`: only CRLF line-ending warnings (no trailing whitespace in README.md after corrections).
+- Corrected initial Grok audit inaccuracies identified during owner review:
+  - Favourites use AsyncStorage, not SecureStore.
+  - Authentication uses dedicated `authService.ts`, not countries RTK Query.
+  - Country alias file is `countryAliases.ts`, not `countryAliasRegistry.ts`.
+  - Alias tests are in `smartSearch.test.ts`, not a separate alias regression file.
+  - Smart Search has a dedicated Search tab screen.
+  - Authentication flow includes registration and onboarding, not only login.
+  - GitHub release tag is not a mandatory assignment requirement.
+
+**Owner Actions During Task 15**
+
+- Owner captured all 11 screenshots on a physical Android device running the development build via Expo Go.
+- Owner performed and reported manual testing results:
+  - Initial Browser QA: 18/18 passed.
+  - Physical Android Expo Go QA: 18/18 passed.
+  - Final Browser Regression: 29/29 passed.
+  - Post-dependency-update smoke testing: 22/22 passed.
+  - Bug 01 (Smart Search alias matching) retesting passed on both browser and physical Android platforms.
+- Owner identified the following genuine corrections to AI-generated content during earlier tasks (documented here for assignment compliance):
+  - **Côte d'Ivoire Smart Search Failure (Task 13/14):** During manual browser testing, owner observed that `"Côte d'Ivoire"`, `"Cote d'Ivoire"`, and `"Cote"` returned no results while `"Ivory Coast"` and `"CIV"` succeeded. Owner rejected the initial test fixture (which incorrectly used `"Côte d'Ivoire"` as the API name) and required correction against live `https://countries.dev/alpha/CIV` data. This directly caused creation of `countryAliases.ts` (10 validated ISO alpha-3 entries) and integration into `searchEngine.ts`. Owner's manual QA was the sole trigger for this fix.
+  - **Welcome Screen and Navigation Redesign (Task 13):** Owner reviewed the initial Welcome Screen implementation and startup navigation logic, identified incorrect session vs persistent state separation and route protection behaviour, and explicitly requested a redesign. Owner specified the three `<Stack.Protected>` block requirements (welcome, (auth), (app)) and the desired behaviour for new users, returning logged-out users, and returning authenticated users. The final `WelcomeScreen.tsx`, `onboardingSlice.ts`, and route group structure reflect owner's requirements, not AI-generated defaults.
+- Owner has not yet reviewed or rewritten the five Key Decisions in README.md. This section remains draft material pending owner personalization.
+
+**AI Assistance Summary for Task 15**
+
+- **ChatGPT:** Assisted with assignment requirement interpretation, task planning for documentation deliverables, implementation prompt drafting, technical review of architecture explanations, and testing guidance. ChatGPT did not write the final README or AI_USAGE content; all text was reviewed, corrected, and verified against actual source by the agent and owner.
+- **Antigravity:** Provided earlier implementation and verification assistance (Tasks 03–14). No new code changes in Task 15.
+- **Grok in VS Code:** Performed source verification, created the polished README.md, updated PROJECT_STATUS.md, prepared AI_USAGE.md Task 15 section, verified all 11 screenshots, ran final verification commands, and corrected the initial audit inaccuracies listed above. All edits were documentation-only; no application source was modified.
+
+**Remaining Limitations (Preserved)**
+
+- DummyJSON registration simulation: `POST /users/add` creates a local session only; no permanent external account is created.
+- Web platform: Authentication tokens stored in memory only (no SecureStore equivalent).
+- Live country data and remote photographs require internet connection.
+- iOS physical device scenarios: not manually verified.
+- Native fresh-install onboarding edge case: not exhaustively tested.
+- 20 moderate-severity npm audit findings (development dependencies only): runtime impact not independently established; automated remediation intentionally not applied.
+- Owner must still record demo video and perform final Git integration before submission.
+
+All previous development history (Tasks 01–14) is preserved above. This Task 15 section was appended once using a safe append operation.
+
+---
+
+### Task 15.5 — Owner-Reviewed Key Decisions Finalization
+
+**Owner Review Completed**
+
+- Owner personally reviewed all five technical decisions in the draft Key Decisions section.
+- Owner explained the reasons for each choice in Sinhala.
+- ChatGPT translated the owner's Sinhala explanations into simple English while preserving the original meaning.
+- Grok in VS Code replaced the previous draft content in README.md with the owner-approved explanations.
+- Draft notice and AI-generated rationale removed.
+- All five reviewed decisions now appear in the owner's own words (translated).
+
+**Decisions Recorded (Owner-Approved)**
+
+1. Redux Toolkit and RTK Query — chosen to manage shared state easily and simplify API caching/loading/error handling.
+2. Feature-based Architecture — chosen to organize code by feature for easier maintenance and future additions.
+3. Local Debounced Smart Search — chosen to reduce API requests, save network data, and provide faster results; 300 ms debounce reduces unnecessary processing.
+4. SecureStore and AsyncStorage — chosen to securely store auth tokens (SecureStore) while using simpler storage for non-sensitive data (AsyncStorage).
+5. Expo Router — chosen for file-based routing, protected routes, and easier screen management.
+
+**Status Update**
+
+- Key Decisions owner review: **Completed**.
+- Demo video, final Git integration, and assignment submission remain pending (owner).
