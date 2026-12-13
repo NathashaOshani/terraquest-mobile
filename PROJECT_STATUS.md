@@ -1,8 +1,8 @@
 # TerraQuest — Project Status
 
-**Last Updated:** 2026-12-11
-**Current Phase:** Task 14 — Final Quality Assurance, Bug Fixing & Production Readiness (Complete; post-dependency-update verification: 13 suites/64 tests @ 75.9% coverage, expo-doctor 20/20, export success; manual QA preserved; awaiting owner smoke tests & commit)
-**Current Branch:** `feat/final-quality-assurance`
+**Last Updated:** 2026-12-12
+**Current Phase:** Task 15 — Final Documentation & Submission Preparation (In Progress)
+**Current Branch:** `feat/final-documentation-submission`
 
 ## Completed Tasks
 
@@ -19,8 +19,11 @@
 
 ## Pending Tasks
 
-- **Manual Desktop Browser (`http://localhost:8082`) & Physical Smartphone (`--go --tunnel --port 8081`) E2E Sign-Off:** Complete Flows A–H and responsive viewport checks (`320px`–`1280px`) per `docs/FINAL_QA_REPORT.md`.
-- **Task 15:** Final submission preparation.
+- ~~Task 15 final documentation review: Key Decisions section requires owner personalization and rewrite in own words.~~ **Completed.**
+- Demo video recording (≤3 min functional + technical walkthrough) — owner.
+- Final Git integration, branch merge, and assignment submission — owner.
+
+**Task 14 Status (Completed & Merged):** All manual testing (Initial Browser QA 18/18, Physical Android Expo Go QA 18/18, Final Browser Regression 29/29, Post-dependency-update smoke testing 22/22, Bug 01 retesting) confirmed passed by owner. All 11 screenshots captured on physical Android device. Documentation prepared. No pending manual testing.
 
 ## Verification Results
 
